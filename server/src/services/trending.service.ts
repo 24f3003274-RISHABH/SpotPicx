@@ -1,7 +1,15 @@
 import { SearchQuery } from '../models/SearchQuery';
 import { Business } from '../models/Business';
-import { dbConnection } from '../config/db';
+import { Category } from '../models/Category';
+import { dbConnection, sanitizeMongoError } from '../config/db';
+import { ENV } from '../config/env';
 import { SeedService } from './seed.service';
+
+const createDbUnavailableError = (msg?: string) => {
+  const err: any = new Error(msg || 'Database unavailable: MongoDB Atlas is not connected');
+  err.statusCode = 503;
+  return err;
+};
 
 export interface TrendingItem {
   id: string;
@@ -119,12 +127,20 @@ export class TrendingService {
             };
           });
         }
-      } catch {
-        // Fallback to in-memory ranking
+        if (ENV.NODE_ENV === 'production') {
+          return [];
+        }
+      } catch (err: any) {
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
+        // Fallback to in-memory ranking in development
       }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
     }
 
-    // In-memory fallback
+    // In-memory fallback (development/preview only)
     const allBusinesses = Array.from(SeedService.inMemoryBusinesses.values());
     const scored = allBusinesses.map((b) => {
       const { score, metrics } = this.calculateBusinessTrendingScore(b);
@@ -174,12 +190,20 @@ export class TrendingService {
             trend: idx < 2 ? 'hot' : idx < 5 ? 'up' : 'stable',
           }));
         }
-      } catch {
-        // Fall through to defaults
+        if (ENV.NODE_ENV === 'production') {
+          return [];
+        }
+      } catch (err: any) {
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
+        // Fall through to defaults in development
       }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
     }
 
-    // Default curated trending searches for Delhi-NCR
+    // Default curated trending searches for Delhi-NCR (development/preview only)
     const defaultTrending = [
       { query: 'Best cafes in Hauz Khas', count: 1420, category: 'food-and-cafes', locality: 'Hauz Khas', trend: 'hot' as const },
       { query: 'Momos in Majnu Ka Tilla', count: 1180, category: 'food-and-cafes', locality: 'Majnu Ka Tilla', trend: 'hot' as const },
@@ -198,8 +222,23 @@ export class TrendingService {
    * Retrieves trending categories based on recent search and interaction volume
    */
   public static async getTrendingCategories(limit: number = 6): Promise<TrendingCategoryItem[]> {
-    SeedService.initializeInMemoryStore();
-    const categories = Array.from(SeedService.inMemoryCategories.values());
+    let categories: any[] = [];
+    if (dbConnection.getStatus().isConnected) {
+      try {
+        categories = await Category.find({ isActive: true }).lean();
+      } catch (err: any) {
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
+        SeedService.initializeInMemoryStore();
+        categories = Array.from(SeedService.inMemoryCategories.values());
+      }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
+    } else {
+      SeedService.initializeInMemoryStore();
+      categories = Array.from(SeedService.inMemoryCategories.values());
+    }
 
     const weights: Record<string, number> = {
       'food-and-cafes': 3400,

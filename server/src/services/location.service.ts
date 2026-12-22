@@ -1,8 +1,15 @@
 import mongoose from 'mongoose';
 import { Location, ILocation } from '../models/Location';
 import { Business } from '../models/Business';
-import { dbConnection } from '../config/db';
+import { dbConnection, sanitizeMongoError } from '../config/db';
+import { ENV } from '../config/env';
 import { SeedService } from './seed.service';
+
+const createDbUnavailableError = (msg?: string) => {
+  const err: any = new Error(msg || 'Database unavailable: MongoDB Atlas is not connected');
+  err.statusCode = 503;
+  return err;
+};
 
 export interface LocalityRichMeta {
   highlights: string[];
@@ -407,12 +414,20 @@ export class LocationService {
         if (locations && locations.length > 0) {
           return locations;
         }
+        if (ENV.NODE_ENV === 'production') {
+          return [];
+        }
       } catch (err: any) {
-        console.warn('[LocationService] Falling back to in-memory locations:', err.message);
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
+        console.warn('[LocationService] Falling back to in-memory locations:', sanitizeMongoError(err));
       }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
     }
 
-    // In-memory fallback
+    // In-memory fallback (development/preview only)
     SeedService.initializeInMemoryStore();
     let all = Array.from(SeedService.inMemoryLocations.values());
 
@@ -662,11 +677,16 @@ export class LocationService {
           .populate('parent', 'name slug type status')
           .lean();
       } catch (err: any) {
-        console.warn('[LocationService] DB lookup error:', err.message);
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
+        console.warn('[LocationService] DB lookup error:', sanitizeMongoError(err));
       }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
     }
 
-    if (!locRecord) {
+    if (!locRecord && ENV.NODE_ENV !== 'production') {
       SeedService.initializeInMemoryStore();
       locRecord = SeedService.inMemoryLocations.get(normalizedSlug) || SeedService.inMemoryLocations.get(cleanSlug);
     }

@@ -3,12 +3,13 @@ import { HealthService } from '../services/health.service';
 
 export const getHealth = (req: Request, res: Response) => {
   const healthData = HealthService.getHealth();
-  
-  // Directly adheres to Phase 1 required response signature:
-  // { success: true, message: "SpotPicks API is running" }
+  const isDbHealthy = healthData.database.isConnected;
+
   return res.status(200).json({
-    success: true,
-    message: 'SpotPicx API is running',
+    success: isDbHealthy || process.env.NODE_ENV !== 'production',
+    message: isDbHealthy
+      ? 'SpotPicx API is running'
+      : 'SpotPicx API is running (database disconnected)',
     data: healthData,
   });
 };

@@ -1,7 +1,19 @@
 import { Request, Response } from 'express';
 import { PopularSearch, IPopularSearch, PopularSearchGroup } from '../models/PopularSearch';
 import { dbConnection } from '../config/db';
+import { ENV } from '../config/env';
 import { SeedService } from '../services/seed.service';
+
+const sendProdDbUnavailable = (res: Response): boolean => {
+  if (ENV.NODE_ENV === 'production') {
+    res.status(503).json({
+      success: false,
+      message: 'Database unavailable: MongoDB Atlas is not connected',
+    });
+    return true;
+  }
+  return false;
+};
 
 export class PopularSearchController {
   /**
@@ -33,7 +45,9 @@ export class PopularSearchController {
         return;
       }
 
-      // In-Memory Fallback
+      if (sendProdDbUnavailable(res)) return;
+
+      // In-Memory Fallback (development/preview only)
       SeedService.initializeInMemoryStore();
       let inMemoryItems = Array.from(SeedService.inMemoryPopularSearches.values()).filter(
         (item) => item.isActive
@@ -76,6 +90,7 @@ export class PopularSearchController {
         const filter = isMongoId ? { _id: idOrSlug } : { slug: idOrSlug };
         await PopularSearch.findOneAndUpdate(filter, { $inc: { clickCount: 1 } });
       } else {
+        if (sendProdDbUnavailable(res)) return;
         SeedService.initializeInMemoryStore();
         const item = SeedService.inMemoryPopularSearches.get(idOrSlug) ||
           Array.from(SeedService.inMemoryPopularSearches.values()).find(
@@ -126,7 +141,9 @@ export class PopularSearchController {
         return;
       }
 
-      // In-Memory Fallback
+      if (sendProdDbUnavailable(res)) return;
+
+      // In-Memory Fallback (development/preview only)
       SeedService.initializeInMemoryStore();
       let items = Array.from(SeedService.inMemoryPopularSearches.values());
 
@@ -197,7 +214,9 @@ export class PopularSearchController {
         return;
       }
 
-      // In-Memory Fallback
+      if (sendProdDbUnavailable(res)) return;
+
+      // In-Memory Fallback (development/preview only)
       SeedService.initializeInMemoryStore();
       const mockId = 'pop_' + Date.now();
       const mockItem: any = {
@@ -248,7 +267,9 @@ export class PopularSearchController {
         return;
       }
 
-      // In-Memory Fallback
+      if (sendProdDbUnavailable(res)) return;
+
+      // In-Memory Fallback (development/preview only)
       SeedService.initializeInMemoryStore();
       const item = SeedService.inMemoryPopularSearches.get(id) ||
         Array.from(SeedService.inMemoryPopularSearches.values()).find(
@@ -286,7 +307,9 @@ export class PopularSearchController {
         return;
       }
 
-      // In-Memory Fallback
+      if (sendProdDbUnavailable(res)) return;
+
+      // In-Memory Fallback (development/preview only)
       SeedService.initializeInMemoryStore();
       let keyToDelete: string | null = null;
       for (const [k, v] of SeedService.inMemoryPopularSearches.entries()) {

@@ -1,7 +1,14 @@
 import { Category, ICategory } from '../models/Category';
 import { Business } from '../models/Business';
-import { dbConnection } from '../config/db';
+import { dbConnection, sanitizeMongoError } from '../config/db';
+import { ENV } from '../config/env';
 import { SeedService } from './seed.service';
+
+const createDbUnavailableError = (msg?: string) => {
+  const err: any = new Error(msg || 'Database unavailable: MongoDB Atlas is not connected');
+  err.statusCode = 503;
+  return err;
+};
 
 export class CategoryService {
   public static async getAllCategories(query: { type?: string; parent?: string } = {}) {
@@ -19,11 +26,16 @@ export class CategoryService {
 
         return categories;
       } catch (err: any) {
-        console.warn('[CategoryService] Falling back to in-memory categories:', err.message);
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
+        console.warn('[CategoryService] Falling back to in-memory categories:', sanitizeMongoError(err));
       }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
     }
 
-    // In-memory fallback
+    // In-memory fallback (development/preview only)
     SeedService.initializeInMemoryStore();
     let all = Array.from(SeedService.inMemoryCategories.values());
 
@@ -60,12 +72,20 @@ export class CategoryService {
             businessCount,
           };
         }
+        if (ENV.NODE_ENV === 'production') {
+          return null;
+        }
       } catch (err: any) {
-        console.warn('[CategoryService] Falling back to in-memory category lookup:', err.message);
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
+        console.warn('[CategoryService] Falling back to in-memory category lookup:', sanitizeMongoError(err));
       }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
     }
 
-    // In-memory fallback
+    // In-memory fallback (development/preview only)
     SeedService.initializeInMemoryStore();
     const cat = SeedService.inMemoryCategories.get(slug);
     if (!cat) return null;

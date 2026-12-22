@@ -1,8 +1,15 @@
 import mongoose from 'mongoose';
 import { Business, IBusiness } from '../models/Business';
 import { Category } from '../models/Category';
-import { dbConnection } from '../config/db';
+import { dbConnection, sanitizeMongoError } from '../config/db';
+import { ENV } from '../config/env';
 import { SeedService } from './seed.service';
+
+const createDbUnavailableError = (msg?: string) => {
+  const err: any = new Error(msg || 'Database unavailable: MongoDB Atlas is not connected');
+  err.statusCode = 503;
+  return err;
+};
 import { CreateBusinessInput, UpdateBusinessInput } from '../validators/business.validator';
 
 export interface BusinessQueryParams {
@@ -123,11 +130,16 @@ export class BusinessService {
           },
         };
       } catch (err: any) {
-        console.warn('[BusinessService] Fallback to in-memory business search:', err.message);
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
+        console.warn('[BusinessService] Fallback to in-memory business search:', sanitizeMongoError(err));
       }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
     }
 
-    // In-Memory Fallback
+    // In-Memory Fallback (development/preview only)
     SeedService.initializeInMemoryStore();
     let all = Array.from(SeedService.inMemoryBusinesses.values()).filter(
       (b) => b.status === 'ACTIVE' || b.status === 'PUBLISHED'
@@ -234,12 +246,18 @@ export class BusinessService {
           .lean();
 
         if (business) return business;
+        if (ENV.NODE_ENV === 'production') return null;
       } catch (err: any) {
-        console.warn('[BusinessService] Fallback to in-memory slug lookup:', err.message);
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
+        console.warn('[BusinessService] Fallback to in-memory slug lookup:', sanitizeMongoError(err));
       }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
     }
 
-    // In-memory fallback
+    // In-memory fallback (development/preview only)
     SeedService.initializeInMemoryStore();
     return (
       SeedService.inMemoryBusinesses.get(slugOrId) ||
@@ -295,7 +313,11 @@ export class BusinessService {
       return business.toObject();
     }
 
-    // In-memory create
+    if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
+    }
+
+    // In-memory create (development/preview only)
     SeedService.initializeInMemoryStore();
     const newId = new mongoose.Types.ObjectId().toString();
     const newBiz = {
@@ -355,7 +377,11 @@ export class BusinessService {
       return business.toObject();
     }
 
-    // In-memory update
+    if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
+    }
+
+    // In-memory update (development/preview only)
     SeedService.initializeInMemoryStore();
     let biz = Array.from(SeedService.inMemoryBusinesses.values()).find((b) => b._id === id || b.slug === id);
     if (!biz) return null;
@@ -382,7 +408,11 @@ export class BusinessService {
       return true;
     }
 
-    // In-memory delete
+    if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
+    }
+
+    // In-memory delete (development/preview only)
     SeedService.initializeInMemoryStore();
     const biz = Array.from(SeedService.inMemoryBusinesses.values()).find((b) => b._id === id || b.slug === id);
     if (!biz) return false;

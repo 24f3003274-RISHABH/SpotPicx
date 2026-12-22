@@ -1,5 +1,6 @@
 import { SeedService } from './seed.service';
-import { dbConnection } from '../config/db';
+import { dbConnection, sanitizeMongoError } from '../config/db';
+import { ENV } from '../config/env';
 import { Business } from '../models/Business';
 import { JobService } from './job.service';
 import { OfferService } from './offer.service';
@@ -53,7 +54,25 @@ export class DiscoveryService {
    * 6. Deals Near You (verified active offers & coupons)
    */
   public static async getHomepageLiveFeed() {
-    const allBusinesses = this.getBusinesses();
+    let allBusinesses: any[] = [];
+    if (ENV.NODE_ENV === 'production') {
+      if (!dbConnection.getStatus().isConnected) {
+        const err: any = new Error('Database unavailable: MongoDB Atlas is not connected');
+        err.statusCode = 503;
+        throw err;
+      }
+      try {
+        allBusinesses = await Business.find({ status: { $in: ['ACTIVE', 'PUBLISHED'] } })
+          .populate('category', 'name slug icon')
+          .lean();
+      } catch (dbErr: any) {
+        const err: any = new Error(`Database query failed: ${sanitizeMongoError(dbErr)}`);
+        err.statusCode = 503;
+        throw err;
+      }
+    } else {
+      allBusinesses = this.getBusinesses();
+    }
 
     // 1. Trending Today
     const trendingToday = await TrendingService.getTrendingBusinesses(8);

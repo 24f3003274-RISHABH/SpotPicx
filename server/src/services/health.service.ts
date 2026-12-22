@@ -1,4 +1,5 @@
 import { DbService } from './db.service';
+import { ENV } from '../config/env';
 
 export interface HealthCheckResult {
   status: 'healthy' | 'degraded';
@@ -7,7 +8,9 @@ export interface HealthCheckResult {
   environment: string;
   database: {
     isConnected: boolean;
+    readyState: number;
     state: string;
+    name?: string;
     mode: string;
     message?: string;
     host?: string;
@@ -18,18 +21,21 @@ export interface HealthCheckResult {
 export class HealthService {
   public static getHealth(): HealthCheckResult {
     const dbStatus = DbService.getDatabaseStatus();
+    const isProduction = ENV.NODE_ENV === 'production';
 
     return {
-      status: 'healthy',
+      status: dbStatus.isConnected ? 'healthy' : 'degraded',
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.floor(process.uptime()),
-      environment: process.env.NODE_ENV || 'development',
+      environment: ENV.NODE_ENV,
       database: {
         isConnected: dbStatus.isConnected,
+        readyState: dbStatus.readyState,
         state: dbStatus.state,
+        name: dbStatus.name,
         mode: dbStatus.mode,
         message: dbStatus.message,
-        host: dbStatus.host,
+        ...(isProduction ? {} : { host: dbStatus.host }),
       },
       version: '1.0.0-phase1',
     };

@@ -12,12 +12,24 @@ export const startStandaloneServer = async () => {
   if (isConnected) {
     try {
       const { SeedService } = await import('./services/seed.service');
-      const { AuthService } = await import('./services/auth.service');
-      await SeedService.seedDatabase();
-      await AuthService.seedMongoUsers();
+      const seedResult = await SeedService.seedDatabase();
+      if (seedResult.success && seedResult.mode === 'MONGODB') {
+        console.log(
+          `✅ MongoDB Atlas Collections Ready: ${seedResult.counts.businesses} businesses, ${seedResult.counts.categories} categories, ${seedResult.counts.locations} locations.`
+        );
+      } else {
+        console.error(
+          `❌ Standalone seed verification failed (mode=${seedResult.mode}): ${seedResult.error || 'Database did not confirm writes'}`
+        );
+      }
     } catch (e: any) {
-      console.warn('Standalone server seed notice:', e.message);
+      console.error('Standalone server seed error:', e.message);
     }
+  } else {
+    const status = dbConnection.getStatus();
+    console.error(
+      `❌ [Standalone] MongoDB Atlas is NOT connected (readyState=${status.readyState}, state=${status.state}): ${status.message || 'Unknown error'}`
+    );
   }
 
   // 404 & Error handlers for standalone backend mode

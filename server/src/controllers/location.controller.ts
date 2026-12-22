@@ -17,7 +17,7 @@ export class LocationController {
         data: locations,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_LOCATIONS_ERROR',
@@ -48,7 +48,7 @@ export class LocationController {
         data: location,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_LOCATION_ERROR',
@@ -91,7 +91,7 @@ export class LocationController {
         ...businessesResult,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_LOCATION_BUSINESSES_ERROR',
@@ -109,7 +109,7 @@ export class LocationController {
         data: overview,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_INDIA_OVERVIEW_ERROR',
@@ -140,7 +140,7 @@ export class LocationController {
         data: stateData,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_STATE_ERROR',
@@ -171,7 +171,7 @@ export class LocationController {
         data: cityData,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_CITY_ERROR',
@@ -215,7 +215,7 @@ export class LocationController {
         data: updated,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'UPDATE_STATUS_ERROR',
@@ -246,7 +246,7 @@ export class LocationController {
         ...result,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'WAITLIST_ERROR',

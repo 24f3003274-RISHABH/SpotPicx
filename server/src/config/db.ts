@@ -1,11 +1,14 @@
 import mongoose from 'mongoose';
 import { ENV } from './env';
 
-// Enable command buffering so initial requests wait for connection rather than failing prematurely
-mongoose.set('bufferCommands', true);
+const DEFAULT_DB_NAME = 'spotpicx';
+
+// Enable command buffering only outside production so failed prod connections fail fast
+mongoose.set('bufferCommands', ENV.NODE_ENV !== 'production');
 
 interface DBStatus {
   isConnected: boolean;
+  readyState: number;
   state: string;
   host?: string;
   name?: string;
@@ -18,6 +21,22 @@ const stateMap: Record<number, string> = {
   1: 'connected',
   2: 'connecting',
   3: 'disconnecting',
+};
+
+const safeDecode = (value: string): string => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
+export const sanitizeMongoError = (err: unknown): string => {
+  const raw = err instanceof Error ? err.message : String(err || 'Unknown database error');
+  return raw
+    .replace(/mongodb(?:\+srv)?:\/\/[^\s'"]+/gi, 'mongodb://[REDACTED]')
+    .replace(/\/\/[^:@\s]+:[^@\s]+@/g, '//[REDACTED]@')
+    .trim();
 };
 
 class DatabaseConnection {
@@ -38,54 +57,56 @@ class DatabaseConnection {
 
   private sanitizeMongoUri(uri: string): string {
     let sanitized = uri.trim();
-    
-    // Check if there are multiple '@' characters between the scheme and host
+
+    // Safely normalize credentials when special characters or unencoded '@' are present
     const schemeMatch = sanitized.match(/^(mongodb(?:\+srv)?:\/\/)(.*)$/);
     if (schemeMatch) {
       const scheme = schemeMatch[1];
       const rest = schemeMatch[2];
-      
+
       // Find the last '@' which separates credentials from host/query
       const lastAtIndex = rest.lastIndexOf('@');
       if (lastAtIndex !== -1) {
         const creds = rest.substring(0, lastAtIndex);
         const hostAndRest = rest.substring(lastAtIndex + 1);
-        
+
         // Split creds by the first ':' to get username and password
         const colonIndex = creds.indexOf(':');
         if (colonIndex !== -1) {
-          const username = decodeURIComponent(creds.substring(0, colonIndex));
-          const rawPassword = decodeURIComponent(creds.substring(colonIndex + 1));
-          
-          // Re-encode username and password safely
+          const username = safeDecode(creds.substring(0, colonIndex));
+          const rawPassword = safeDecode(creds.substring(colonIndex + 1));
+
           const encodedUser = encodeURIComponent(username);
           const encodedPass = encodeURIComponent(rawPassword);
-          
+
           sanitized = `${scheme}${encodedUser}:${encodedPass}@${hostAndRest}`;
         }
       }
     }
 
-    // Ensure a default database name exists before query params (e.g. /spotpicks?)
+    // Ensure a default database name (spotpicx) exists when URI omits one
     if (sanitized.includes('.mongodb.net/?') || sanitized.endsWith('.mongodb.net/')) {
-      sanitized = sanitized.replace('.mongodb.net/?', '.mongodb.net/spotpicks?').replace(/\.mongodb\.net\/$/, '.mongodb.net/spotpicks');
+      sanitized = sanitized
+        .replace('.mongodb.net/?', `.mongodb.net/${DEFAULT_DB_NAME}?`)
+        .replace(/\.mongodb\.net\/$/, `.mongodb.net/${DEFAULT_DB_NAME}`);
     } else if (sanitized.endsWith('.mongodb.net')) {
-      sanitized = `${sanitized}/spotpicks`;
+      sanitized = `${sanitized}/${DEFAULT_DB_NAME}`;
     }
 
     return sanitized;
+  }
+
+  private extractDatabaseName(uri: string): string {
+    const match = uri.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^?]+)/);
+    return match?.[1] ? safeDecode(match[1]) : DEFAULT_DB_NAME;
   }
 
   private isValidMongoUri(uri: string): boolean {
     if (!uri || typeof uri !== 'string') return false;
     const trimmed = uri.trim();
     if (trimmed.length === 0) return false;
-    // Check for unpopulated placeholders in .env template
     if (trimmed.includes('<username>') || trimmed.includes('<password>') || trimmed.includes('CLUSTER_NAME')) return false;
-    if (trimmed.startsWith('mongodb://') || trimmed.startsWith('mongodb+srv://')) {
-      return true;
-    }
-    return false;
+    return trimmed.startsWith('mongodb://') || trimmed.startsWith('mongodb+srv://');
   }
 
   private attachEventListeners(): void {
@@ -93,17 +114,25 @@ class DatabaseConnection {
     this.listenersAttached = true;
 
     mongoose.connection.on('connected', () => {
-      console.log('✅ [MongoDB] Persistent connection active to MongoDB Atlas.');
+      const dbName = mongoose.connection.name || DEFAULT_DB_NAME;
+      console.log(
+        `✅ [MongoDB] Connection successful (readyState=${mongoose.connection.readyState}, database=${dbName}).`
+      );
       this.lastError = null;
     });
 
     mongoose.connection.on('error', (err) => {
-      console.warn('⚠️ [MongoDB] Runtime connection error:', err?.message || err);
-      this.lastError = err?.message || 'Connection error';
+      const safeMsg = sanitizeMongoError(err);
+      this.lastError = safeMsg;
+      console.error(
+        `❌ [MongoDB] Runtime connection error (readyState=${mongoose.connection.readyState}, database=${mongoose.connection.name || DEFAULT_DB_NAME}): ${safeMsg}`
+      );
     });
 
     mongoose.connection.on('disconnected', () => {
-      console.warn('🔌 [MongoDB] Connection disconnected. MongoDB client will attempt auto-reconnect.');
+      console.warn(
+        `🔌 [MongoDB] Connection disconnected (readyState=${mongoose.connection.readyState}, database=${mongoose.connection.name || DEFAULT_DB_NAME}).`
+      );
     });
   }
 
@@ -112,8 +141,14 @@ class DatabaseConnection {
     this.attachEventListeners();
 
     if (!this.isValidMongoUri(uri)) {
-      this.lastError = 'MONGODB_URI is not configured with valid credentials';
-      console.log('ℹ️ [MongoDB] Operating with resilient in-memory fallback until MONGODB_URI is configured.');
+      this.lastError = 'MONGODB_URI is not configured with a valid mongodb:// or mongodb+srv:// connection string';
+      if (ENV.NODE_ENV === 'production') {
+        console.error(
+          `❌ [MongoDB] Connection failed (readyState=${mongoose.connection.readyState}, database=${DEFAULT_DB_NAME}): ${this.lastError}`
+        );
+      } else {
+        console.log('ℹ️ [MongoDB] MONGODB_URI not configured; using local in-memory mode for development.');
+      }
       return false;
     }
 
@@ -125,11 +160,13 @@ class DatabaseConnection {
       return false;
     }
 
+    let targetDb = DEFAULT_DB_NAME;
     try {
       this.isConnecting = true;
       this.connectionAttempted = true;
       const processedUri = this.sanitizeMongoUri(uri);
-      console.log('⏳ [MongoDB] Connecting to MongoDB Atlas cluster...');
+      targetDb = this.extractDatabaseName(processedUri);
+      console.log(`⏳ [MongoDB] Connecting to MongoDB Atlas (database=${targetDb})...`);
 
       const conn = await mongoose.connect(processedUri, {
         serverSelectionTimeoutMS: 15000,
@@ -137,18 +174,22 @@ class DatabaseConnection {
         socketTimeoutMS: 45000,
         maxPoolSize: 10,
         minPoolSize: 2,
-        autoIndex: process.env.NODE_ENV !== 'production',
+        autoIndex: ENV.NODE_ENV !== 'production',
       });
 
-      console.log(`✅ [MongoDB Atlas] Connected successfully: ${conn.connection.host}/${conn.connection.name}`);
       this.isConnecting = false;
       this.lastError = null;
+      console.log(
+        `✅ [MongoDB] Connection successful (readyState=${conn.connection.readyState}, database=${conn.connection.name || targetDb}).`
+      );
       return true;
     } catch (err: unknown) {
       this.isConnecting = false;
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      this.lastError = errorMessage;
-      console.warn(`⚠️ [MongoDB] Notice on connection attempt: ${errorMessage}`);
+      const safeMsg = sanitizeMongoError(err);
+      this.lastError = safeMsg;
+      console.error(
+        `❌ [MongoDB] Connection failed (readyState=${mongoose.connection.readyState}, database=${targetDb}): ${safeMsg}`
+      );
       return false;
     }
   }
@@ -163,8 +204,9 @@ class DatabaseConnection {
   public getStatus(): DBStatus {
     const readyState = mongoose.connection.readyState;
     const isConnected = readyState === 1;
+    const isProduction = ENV.NODE_ENV === 'production';
 
-    let mode: DBStatus['mode'] = 'offline_dev_mode';
+    let mode: DBStatus['mode'] = isProduction ? 'error' : 'offline_dev_mode';
     if (isConnected) {
       mode = 'atlas_connected';
     } else if (this.isConnecting) {
@@ -173,15 +215,25 @@ class DatabaseConnection {
       mode = 'error';
     }
 
+    let message = 'Connected to MongoDB Atlas';
+    if (!isConnected) {
+      if (this.lastError) {
+        message = this.lastError;
+      } else if (isProduction) {
+        message = 'MongoDB Atlas is not connected';
+      } else {
+        message = 'Operating in offline development mode';
+      }
+    }
+
     return {
       isConnected,
+      readyState,
       state: stateMap[readyState] || 'disconnected',
       host: mongoose.connection.host || undefined,
       name: mongoose.connection.name || undefined,
       mode,
-      message: isConnected
-        ? 'Connected to MongoDB Atlas'
-        : (this.lastError || 'Operating in offline development mode (Mongoose models ready)'),
+      message,
     };
   }
 }

@@ -16,7 +16,7 @@ export class CategoryController {
         data: categories,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_CATEGORIES_ERROR',
@@ -47,7 +47,7 @@ export class CategoryController {
         data: category,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_CATEGORY_ERROR',

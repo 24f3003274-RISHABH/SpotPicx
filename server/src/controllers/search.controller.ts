@@ -267,7 +267,7 @@ export class SearchController {
         },
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(err?.statusCode || 500).json({
         success: false,
         message: err.message || 'Error fetching trending data',
       });
@@ -290,7 +290,7 @@ export class SearchController {
         data: recommendations,
       });
     } catch (err: any) {
-      res.status(500).json({
+      res.status(err?.statusCode || 500).json({
         success: false,
         message: err.message || 'Error generating recommendations',
       });

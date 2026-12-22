@@ -27,31 +27,51 @@ async function startServer() {
     res.send(txt);
   });
 
-  // Initialize MongoDB connection asynchronously (does not block web app if credentials pending)
-  dbConnection.connect().then(async () => {
-    // Automatically populate MongoDB Atlas collections if empty
-    try {
-      const { SeedService } = await import('./server/src/services/seed.service');
-      const { AuthService } = await import('./server/src/services/auth.service');
-      
-      console.log('🔄 Checking and populating MongoDB Atlas collections & indexes...');
-      const seedResult = await SeedService.seedDatabase();
-      console.log(`✅ MongoDB Atlas Collections Ready: ${seedResult.counts.businesses} businesses, ${seedResult.counts.categories} categories, ${seedResult.counts.locations} locations.`);
-      
-      await AuthService.seedMongoUsers();
-    } catch (seedErr: any) {
-      console.error('MongoDB initial seed notice:', seedErr.message);
+  // Initialize MongoDB connection asynchronously (keeps HTTP server responsive for health checks)
+  dbConnection.connect().then(async (isConnected) => {
+    if (!isConnected) {
+      const status = dbConnection.getStatus();
+      console.error(
+        `❌ [Startup] MongoDB Atlas is NOT connected (readyState=${status.readyState}, state=${status.state}): ${status.message || 'Unknown error'}`
+      );
+      if (ENV.NODE_ENV === 'production') {
+        console.error(
+          '❌ [Startup] Refusing to report in-memory seed data as MongoDB Atlas or start background schedulers while disconnected.'
+        );
+      }
+      return;
     }
 
-    // Start Ingestion Scheduler Service (Phase 15)
+    // Automatically populate missing MongoDB Atlas collections (non-destructive)
+    try {
+      const { SeedService } = await import('./server/src/services/seed.service');
+
+      console.log('🔄 Checking and populating missing MongoDB Atlas collections...');
+      const seedResult = await SeedService.seedDatabase();
+      if (seedResult.success && seedResult.mode === 'MONGODB') {
+        console.log(
+          `✅ MongoDB Atlas Collections Ready: ${seedResult.counts.businesses} businesses, ${seedResult.counts.categories} categories, ${seedResult.counts.locations} locations.`
+        );
+      } else {
+        console.error(
+          `❌ [Startup] MongoDB Atlas seed verification failed (mode=${seedResult.mode}): ${seedResult.error || 'Database did not confirm writes'}`
+        );
+        return;
+      }
+    } catch (seedErr: any) {
+      console.error('❌ [Startup] MongoDB initial seed failed:', seedErr?.message || seedErr);
+      return;
+    }
+
+    // Start Ingestion Scheduler Service only after verified MongoDB connection
     try {
       const { IngestionSchedulerService } = await import('./server/src/services/scheduler.service');
       IngestionSchedulerService.start();
-    } catch (schedErr) {
-      console.warn('Ingestion scheduler startup notice:', schedErr);
+    } catch (schedErr: any) {
+      console.warn('Ingestion scheduler startup notice:', schedErr?.message || schedErr);
     }
   }).catch((err) => {
-    console.warn('MongoDB initialization check:', err.message);
+    console.error('❌ [Startup] MongoDB initialization error:', err?.message || err);
   });
 
 

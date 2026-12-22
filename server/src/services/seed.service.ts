@@ -14,7 +14,8 @@ import { SEED_AUTHORS, SEED_BOOKS } from '../seed/booksData';
 import { SEED_OPPORTUNITIES } from './opportunity.service';
 import { AuthService } from './auth.service';
 import { BricsService } from './brics.service';
-import { dbConnection } from '../config/db';
+import { dbConnection, sanitizeMongoError } from '../config/db';
+import { ENV } from '../config/env';
 import {
   SEED_CATEGORIES,
   SEED_LOCATIONS,
@@ -36,6 +37,7 @@ export class SeedService {
   public static isSeeded = false;
 
   public static initializeInMemoryStore(): void {
+    if (ENV.NODE_ENV === 'production') return;
     if (this.isSeeded) return;
 
     // 1. Seed in-memory categories
@@ -425,11 +427,19 @@ export class SeedService {
   public static async seedDatabase(): Promise<{
     success: boolean;
     counts: { categories: number; locations: number; businesses: number; tags: number; opportunities?: number };
-    mode: 'MONGODB' | 'IN_MEMORY';
+    mode: 'MONGODB' | 'IN_MEMORY' | 'ERROR';
+    error?: string;
   }> {
-    this.initializeInMemoryStore();
-
     if (!dbConnection.getStatus().isConnected) {
+      if (ENV.NODE_ENV === 'production') {
+        return {
+          success: false,
+          counts: { categories: 0, locations: 0, businesses: 0, tags: 0 },
+          mode: 'ERROR',
+          error: 'MongoDB Atlas is not connected',
+        };
+      }
+      this.initializeInMemoryStore();
       return {
         success: true,
         counts: {
@@ -858,25 +868,25 @@ export class SeedService {
       }
       console.log('⚡ [SeedService] Seeded popular search shortcuts into MongoDB Atlas.');
 
-      // Check and seed Authors
+      // Check and seed Authors (non-destructive: insert only if missing)
       for (const author of SEED_AUTHORS) {
         await Author.findOneAndUpdate(
           { slug: author.slug },
-          { $set: author },
+          { $setOnInsert: author },
           { upsert: true, new: true }
         );
       }
-      console.log('⚡ [SeedService] Seeded verified Authors into MongoDB Atlas.');
+      console.log('⚡ [SeedService] Seeded missing Authors into MongoDB Atlas.');
 
-      // Check and seed Books
+      // Check and seed Books (non-destructive: insert only if missing)
       for (const book of SEED_BOOKS) {
         await Book.findOneAndUpdate(
           { slug: book.slug },
-          { $set: book },
+          { $setOnInsert: book },
           { upsert: true, new: true }
         );
       }
-      console.log('⚡ [SeedService] Seeded verified Books into MongoDB Atlas.');
+      console.log('⚡ [SeedService] Seeded missing Books into MongoDB Atlas.');
 
       // Check and seed BRICS 2026 Knowledge Hub collections
       await BricsService.seedBricsCollections();
@@ -905,7 +915,17 @@ export class SeedService {
         mode: 'MONGODB',
       };
     } catch (err: any) {
-      console.error('[SeedService] Error seeding MongoDB:', err.message);
+      const safeMsg = sanitizeMongoError(err);
+      console.error('[SeedService] Error seeding MongoDB:', safeMsg);
+      if (ENV.NODE_ENV === 'production') {
+        return {
+          success: false,
+          counts: { categories: 0, locations: 0, businesses: 0, tags: 0 },
+          mode: 'ERROR',
+          error: safeMsg,
+        };
+      }
+      this.initializeInMemoryStore();
       return {
         success: true,
         counts: {
@@ -920,5 +940,7 @@ export class SeedService {
   }
 }
 
-// Auto initialize in-memory seed store on startup
-SeedService.initializeInMemoryStore();
+// Auto initialize in-memory seed store only outside production
+if (ENV.NODE_ENV !== 'production') {
+  SeedService.initializeInMemoryStore();
+}

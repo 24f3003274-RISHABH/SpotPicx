@@ -118,7 +118,7 @@ export class BusinessController {
         ...result,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_BUSINESSES_ERROR',
@@ -149,7 +149,7 @@ export class BusinessController {
         data: business,
       });
     } catch (error: any) {
-      res.status(500).json({
+      res.status(error?.statusCode || 500).json({
         success: false,
         error: {
           code: 'FETCH_BUSINESS_ERROR',

@@ -1,7 +1,14 @@
 import { Business } from '../models/Business';
-import { dbConnection } from '../config/db';
+import { dbConnection, sanitizeMongoError } from '../config/db';
+import { ENV } from '../config/env';
 import { SeedService } from './seed.service';
 import { TrendingService } from './trending.service';
+
+const createDbUnavailableError = (msg?: string) => {
+  const err: any = new Error(msg || 'Database unavailable: MongoDB Atlas is not connected');
+  err.statusCode = 503;
+  return err;
+};
 
 export interface UserPreferencesProfile {
   recentlyViewed?: Array<{ id: string; category?: string; locality?: string; priceRange?: string; timestamp?: number }>;
@@ -94,9 +101,14 @@ export class PersonalizationService {
         allBusinesses = await Business.find({ status: 'ACTIVE' })
           .populate('category', 'name slug icon')
           .lean();
-      } catch {
+      } catch (err: any) {
+        if (ENV.NODE_ENV === 'production') {
+          throw createDbUnavailableError(`Database query failed: ${sanitizeMongoError(err)}`);
+        }
         allBusinesses = Array.from(SeedService.inMemoryBusinesses.values());
       }
+    } else if (ENV.NODE_ENV === 'production') {
+      throw createDbUnavailableError();
     } else {
       allBusinesses = Array.from(SeedService.inMemoryBusinesses.values());
     }
