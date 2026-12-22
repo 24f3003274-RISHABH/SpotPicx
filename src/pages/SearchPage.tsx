@@ -33,6 +33,8 @@ import { AskSpotPicks } from '../components/ai/AskSpotPicks';
 import { usePersonalization } from '../hooks/usePersonalization';
 import { searchService } from '../services/searchService';
 import { StructuredSearchCriteria } from '../types';
+import { SEOHead } from '../components/seo/SEOHead';
+import { trackSearchPerformed, trackSearchResultClicked } from '../utils/analytics';
 
 export const SearchPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -166,6 +168,12 @@ export const SearchPage: React.FC = () => {
 
   return (
     <div className="py-6 md:py-8 space-y-6 pb-24 lg:pb-12">
+      <SEOHead
+        title={qParam ? `Search: ${qParam} — SpotPicx` : 'Search Places — SpotPicx'}
+        description="Search places, local businesses, services, and neighborhoods across SpotPicx."
+        canonicalUrl="/search"
+        noIndex
+      />
       <Container size="xl" className="space-y-6">
         {/* Top Breadcrumb & Actions Bar */}
         <div className="space-y-4">
@@ -192,7 +200,7 @@ export const SearchPage: React.FC = () => {
                 className="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-950 text-indigo-200 hover:text-white border border-indigo-500/40 hover:border-indigo-400 flex items-center gap-1.5 shadow-md cursor-pointer transition-all group"
               >
                 <Sparkles className="h-3.5 w-3.5 text-indigo-400 group-hover:rotate-12 transition-transform" />
-                <span>Ask SpotPicks (AI)</span>
+                <span>Ask SpotPicx (AI)</span>
               </button>
 
               <CurrentLocationButton
@@ -226,7 +234,10 @@ export const SearchPage: React.FC = () => {
           <div className="w-full">
             <SearchAutocomplete
               initialValue={qParam}
-              onSearch={(newQ) => updateFilter('q', newQ)}
+              onSearch={(newQ) => {
+                trackSearchPerformed(newQ, { category: categoryParam, city: cityParam, locality: localityParam });
+                updateFilter('q', newQ);
+              }}
               placeholder='Try "quiet cafes with WiFi", "momos under 200", "laptop repair in Nehru Place"...'
             />
           </div>
@@ -542,6 +553,12 @@ export const SearchPage: React.FC = () => {
                       onMouseLeave={() => setHoveredSpotId(null)}
                       onClick={() => {
                         recordView(biz);
+                        trackSearchResultClicked({
+                          businessId: biz._id || biz.slug,
+                          businessSlug: biz.slug,
+                          position: idx + 1,
+                          query: qParam || localityParam || categoryParam || 'explore',
+                        });
                         searchService.trackClick({
                           query: qParam || localityParam || categoryParam || 'explore',
                           businessId: biz._id || biz.slug,

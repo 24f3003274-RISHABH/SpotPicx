@@ -4,28 +4,35 @@ Allow: /explore
 Allow: /categories
 Allow: /locations
 Allow: /delhi
-Allow: /delhi/*
+Allow: /delhi/
 Allow: /india
-Allow: /india/*
+Allow: /india/
 Allow: /guides
-Allow: /guides/*
+Allow: /guides/
 Allow: /books
-Allow: /books/*
+Allow: /books/
 Allow: /articles
-Allow: /articles/*
+Allow: /articles/
 Allow: /brics
-Allow: /brics/*
+Allow: /brics/
 Allow: /events
 Allow: /offers
 Allow: /students
 Allow: /housing
 Allow: /jobs
-Allow: /spot/*
-Allow: /business/*
+Allow: /spot/
+Allow: /business/
+Allow: /about
+Allow: /contact
+Allow: /privacy
+Allow: /terms
+Allow: /community-guidelines
+Allow: /listing-guidelines
+Allow: /review-policy
 
-# Protect Administrative and Private User Paths
+# Protect Administrative, Private User, and Parameterized Search Paths
 Disallow: /admin
-Disallow: /admin/*
+Disallow: /admin/
 Disallow: /business/dashboard
 Disallow: /business/leads
 Disallow: /business/subscription
@@ -36,6 +43,7 @@ Disallow: /login
 Disallow: /register
 Disallow: /profile
 Disallow: /saved
-Disallow: /api/*
+Disallow: /search
+Disallow: /api/
 
 Sitemap: https://spotpicx.me/sitemap.xml

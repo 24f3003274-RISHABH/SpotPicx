@@ -1,292 +1,191 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
 import { Container } from '../ui/Container';
-import { POPULAR_DELHI_LOCALITIES } from '../../constants/locations';
 import { ROUTES } from '../../constants/routes';
 
 export const Footer: React.FC = () => {
   return (
     <footer className="bg-white border-t border-slate-200 text-slate-600 text-sm">
-      <Container size="xl" className="py-12 md:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8 lg:gap-8">
-          {/* Brand & Vision */}
-          <div className="lg:col-span-2 space-y-4">
-            <Link to={ROUTES.HOME} className="flex items-center gap-2.5">
-              <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-sm">
-                <div className="w-3 h-3 bg-white rounded-full"></div>
-              </div>
-              <span className="text-xl font-bold tracking-tight text-slate-900">
-                Spot<span className="text-indigo-600">Picx</span>
+      <Container size="xl" className="py-14 md:py-16">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 lg:gap-10">
+          {/* Brand Column */}
+          <div className="col-span-2 space-y-4">
+            <Link to={ROUTES.HOME} className="inline-flex items-center gap-2">
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 28 28"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <rect width="28" height="28" rx="8" fill="#1E3A8A" />
+                <path
+                  d="M14 6.75C10.55 6.75 7.75 9.55 7.75 13C7.75 17.52 14 22.25 14 22.25C14 22.25 20.25 17.52 20.25 13C20.25 9.55 17.45 6.75 14 6.75Z"
+                  fill="white"
+                />
+                <circle cx="14" cy="13" r="2.5" fill="#1E3A8A" />
+              </svg>
+              <span className="text-lg font-bold tracking-tight text-slate-900 font-display">
+                Spot<span className="text-indigo-800">Picx</span>
               </span>
             </Link>
-            <p className="text-slate-500 text-sm leading-relaxed max-w-sm">
-              Discover. Explore. Pick the Best.
-              <br />
-              The definitive data-driven local discovery platform curating restaurants, cafes, stays, heritage sights, and essential services across Delhi NCR.
+            <p className="text-slate-600 text-sm leading-relaxed max-w-sm">
+              Discover better places, local services, curated guides, and reliable reference hubs across India and beyond.
             </p>
-            <div className="pt-1 flex items-center gap-2 text-xs text-slate-500">
-              <span className="w-2 h-2 bg-emerald-500 rounded-full" />
-              <span className="font-medium text-slate-700">Verified Delhi NCR Community & Spots</span>
-            </div>
           </div>
 
-          {/* Popular Categories */}
+          {/* Discover */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-              Categories
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
+              Discover
             </h4>
-            <ul className="space-y-2 text-xs text-slate-500">
+            <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
-                <Link to="/category/food-dining" className="hover:text-indigo-600 transition-colors">
-                  Food & Cafes
+                <Link to={ROUTES.EXPLORE} className="hover:text-indigo-800 transition-colors">
+                  Explore Places
                 </Link>
               </li>
               <li>
-                <Link to="/category/stays-living" className="hover:text-indigo-600 transition-colors">
-                  Hotels & PGs
+                <Link to={ROUTES.CATEGORIES} className="hover:text-indigo-800 transition-colors">
+                  Categories
                 </Link>
               </li>
               <li>
-                <Link to="/category/places-heritage" className="hover:text-indigo-600 transition-colors">
-                  Monuments & Parks
+                <Link to={ROUTES.LOCATIONS} className="hover:text-indigo-800 transition-colors">
+                  Localities
                 </Link>
               </li>
               <li>
-                <Link to="/category/shopping-markets" className="hover:text-indigo-600 transition-colors">
-                  Shopping & Bazaars
+                <Link to={ROUTES.INDIA} className="hover:text-indigo-800 transition-colors">
+                  India Directory
                 </Link>
               </li>
               <li>
-                <Link to="/category/services-repairs" className="hover:text-indigo-600 transition-colors">
-                  Repair & Services
+                <Link to={ROUTES.EVENTS} className="hover:text-indigo-800 transition-colors">
+                  Events &amp; Offers
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Popular Curated Guides (SEO Pages) */}
+          {/* Guides & Hubs */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-              Top 10 Guides
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
+              Guides &amp; Hubs
             </h4>
-            <ul className="space-y-2 text-xs text-slate-500">
+            <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
-                <Link to="/best-restaurants-in-delhi" className="hover:text-indigo-600 transition-colors">
-                  Best Restaurants in Delhi
+                <Link to={ROUTES.GUIDES} className="hover:text-indigo-800 transition-colors">
+                  Top 10 Guides
                 </Link>
               </li>
               <li>
-                <Link to="/best-cafes-in-delhi" className="hover:text-indigo-600 transition-colors">
-                  Best Cafes in Delhi
+                <Link to="/delhi/heritage" className="hover:text-indigo-800 transition-colors">
+                  Delhi Heritage
                 </Link>
               </li>
               <li>
-                <Link to="/best-momos-in-delhi" className="hover:text-indigo-600 transition-colors">
-                  Best Momos in Delhi
+                <Link to="/delhi/weekend-getaways" className="hover:text-indigo-800 transition-colors">
+                  Weekend Getaways
                 </Link>
               </li>
               <li>
-                <Link to="/best-date-places-in-delhi" className="hover:text-indigo-600 transition-colors">
-                  Romantic Date Places
+                <Link to="/india/spiritual" className="hover:text-indigo-800 transition-colors">
+                  Spiritual India
                 </Link>
               </li>
               <li>
-                <Link to="/best-parks-in-delhi" className="hover:text-indigo-600 transition-colors">
-                  Best Parks & Gardens
-                </Link>
-              </li>
-              <li>
-                <Link to="/best-markets-in-delhi" className="hover:text-indigo-600 transition-colors">
-                  Best Shopping Markets
-                </Link>
-              </li>
-              <li>
-                <Link to="/best-pg-in-delhi" className="hover:text-indigo-600 transition-colors">
-                  Best PGs & Hostels
+                <Link to="/books" className="hover:text-indigo-800 transition-colors">
+                  Books &amp; Authors
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Top Localities in Delhi */}
+          {/* Knowledge & Community */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-              Delhi Localities
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
+              Resources
             </h4>
-            <ul className="space-y-2 text-xs text-slate-500">
-              {POPULAR_DELHI_LOCALITIES.slice(0, 6).map((loc) => (
-                <li key={loc.id}>
-                  <Link
-                    to={`/explore?locality=${loc.id}`}
-                    className="hover:text-indigo-600 transition-colors flex items-center justify-between"
-                  >
-                    <span>{loc.name}</span>
-                    <span className="text-[10px] text-slate-400">{loc.area}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Platform & Roles */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-              Discovery Hubs
-            </h4>
-            <ul className="space-y-2 text-xs text-slate-500">
+            <ul className="space-y-2.5 text-sm text-slate-600">
               <li>
-                <Link to="/brics" className="hover:text-amber-600 font-semibold text-amber-600 transition-colors flex items-center gap-1">
-                  <span>BRICS 2026 India Knowledge Hub</span>
+                <Link to={ROUTES.ARTICLES} className="hover:text-indigo-800 transition-colors">
+                  Magazine
                 </Link>
               </li>
               <li>
-                <Link to="/articles/brics-summit-2026-india" className="hover:text-amber-600 transition-colors">
-                  18th BRICS Summit Guide
+                <Link to={ROUTES.BRICS} className="hover:text-indigo-800 transition-colors">
+                  BRICS 2026 India
                 </Link>
               </li>
               <li>
-                <Link to="/books" className="hover:text-indigo-600 font-semibold text-indigo-600 transition-colors flex items-center gap-1">
-                  <span>Books & Knowledge Hub</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/books/categories" className="hover:text-indigo-600 transition-colors">
-                  Book Categories & Taxonomy
-                </Link>
-              </li>
-              <li>
-                <Link to="/books/paths" className="hover:text-indigo-600 transition-colors">
-                  Curated Reading Paths
-                </Link>
-              </li>
-              <li>
-                <Link to="/authors" className="hover:text-indigo-600 transition-colors">
-                  Authors Directory
-                </Link>
-              </li>
-              <li>
-                <Link to="/books/india" className="hover:text-indigo-600 transition-colors">
-                  Indian Authors & Books
-                </Link>
-              </li>
-              <li>
-                <Link to="/delhi/weekend-getaways" className="hover:text-sky-600 font-semibold text-sky-600 transition-colors flex items-center gap-1">
-                  <span>Weekend Getaways From Delhi</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/delhi/weekend-getaways/guide/best-places-near-delhi-for-one-day-trip" className="hover:text-sky-600 transition-colors">
-                  Best 1-Day Trips From Delhi
-                </Link>
-              </li>
-              <li>
-                <Link to="/delhi/weekend-getaways/guide/best-hill-stations-near-delhi" className="hover:text-sky-600 transition-colors">
-                  Best Hill Stations Near Delhi
-                </Link>
-              </li>
-              <li>
-                <Link to="/delhi/heritage" className="hover:text-indigo-600 font-semibold text-indigo-600 transition-colors flex items-center gap-1">
-                  <span>Delhi Heritage Hub</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/india/spiritual" className="hover:text-amber-600 font-semibold text-amber-700 dark:text-amber-400 transition-colors flex items-center gap-1">
-                  <span>Spiritual India (Nationwide)</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/india/spiritual/guide/top-10-religious-places-in-delhi" className="hover:text-amber-600 transition-colors">
-                  Top 10 Religious Places Delhi
-                </Link>
-              </li>
-              <li>
-                <Link to="/india/spiritual/uttar-pradesh" className="hover:text-amber-600 transition-colors">
-                  Spiritual Uttar Pradesh
-                </Link>
-              </li>
-              <li>
-                <Link to="/india/spiritual/uttarakhand" className="hover:text-amber-600 transition-colors">
-                  Spiritual Uttarakhand (Devbhoomi)
-                </Link>
-              </li>
-              <li>
-                <Link to="/delhi/heritage/guide/top-10-heritage-places-in-delhi" className="hover:text-indigo-600 transition-colors">
-                  Top 10 Heritage Places
-                </Link>
-              </li>
-              <li>
-                <Link to="/delhi/heritage/guide/best-mughal-architecture-in-delhi" className="hover:text-indigo-600 transition-colors">
-                  Mughal Architecture Guide
-                </Link>
-              </li>
-              <li>
-                <Link to="/delhi/heritage/guide/delhi-heritage-walk-guide" className="hover:text-indigo-600 transition-colors">
-                  Heritage Walking Trails
-                </Link>
-              </li>
-              <li>
-                <Link to="/india" className="hover:text-indigo-600 transition-colors font-semibold text-indigo-600">
-                  India Directory (14+ States)
-                </Link>
-              </li>
-              <li>
-                <Link to="/events" className="hover:text-indigo-600 transition-colors">
-                  Live Events & Fests
-                </Link>
-              </li>
-              <li>
-                <Link to="/offers" className="hover:text-indigo-600 transition-colors">
-                  Deals & Coupons
-                </Link>
-              </li>
-              <li>
-                <Link to="/students" className="hover:text-indigo-600 transition-colors">
+                <Link to={ROUTES.STUDENTS} className="hover:text-indigo-800 transition-colors">
                   Student Hub
                 </Link>
               </li>
               <li>
-                <Link to="/student-opportunities" className="hover:text-rose-600 font-semibold text-rose-600 transition-colors flex items-center gap-1">
-                  <span>Student Opportunities Hub</span>
+                <Link to={ROUTES.HOUSING} className="hover:text-indigo-800 transition-colors">
+                  Housing &amp; PGs
                 </Link>
               </li>
               <li>
-                <Link to="/housing" className="hover:text-indigo-600 transition-colors">
-                  Housing & PGs
+                <Link to={ROUTES.PRICING} className="hover:text-indigo-800 transition-colors">
+                  For Businesses
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Company & Trust */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900">
+              Trust &amp; Legal
+            </h4>
+            <ul className="space-y-2.5 text-sm text-slate-600">
+              <li>
+                <Link to={ROUTES.ABOUT} className="hover:text-indigo-800 transition-colors">
+                  About Us
                 </Link>
               </li>
               <li>
-                <Link to="/jobs" className="hover:text-indigo-600 transition-colors">
-                  Jobs & Internships
+                <Link to={ROUTES.CONTACT} className="hover:text-indigo-800 transition-colors">
+                  Contact Us
                 </Link>
               </li>
               <li>
-                <Link to="/discover" className="hover:text-indigo-600 transition-colors">
-                  Vibe Discovery
+                <Link to={ROUTES.LISTING_GUIDELINES} className="hover:text-indigo-800 transition-colors">
+                  Listing Guidelines
                 </Link>
               </li>
               <li>
-                <Link to="/pricing" className="hover:text-indigo-600 transition-colors font-semibold text-amber-700">
-                  Business Plans & Pricing
+                <Link to={ROUTES.REVIEW_POLICY} className="hover:text-indigo-800 transition-colors">
+                  Review Policy
                 </Link>
               </li>
               <li>
-                <Link to="/articles" className="hover:text-indigo-600 transition-colors font-medium text-slate-700">
-                  Delhi Magazine
+                <Link to={ROUTES.COMMUNITY_GUIDELINES} className="hover:text-indigo-800 transition-colors">
+                  Community Guidelines
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="mt-12 pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
           <div>
-            © {new Date().getFullYear()} <span className="font-bold text-slate-700">SpotPicx</span> — Discover. Explore. Pick the Best.
+            © {new Date().getFullYear()} SpotPicx. All rights reserved.
           </div>
-          <div className="flex items-center gap-6">
-            <span className="hover:text-indigo-600 cursor-pointer transition-colors">Privacy Policy</span>
-            <span className="hover:text-indigo-600 cursor-pointer transition-colors">Terms of Service</span>
-            <span className="hover:text-indigo-600 cursor-pointer transition-colors">Community Guidelines</span>
+          <div className="flex flex-wrap items-center gap-6">
+            <Link to={ROUTES.PRIVACY} className="hover:text-indigo-800 transition-colors">
+              Privacy Policy
+            </Link>
+            <Link to={ROUTES.TERMS} className="hover:text-indigo-800 transition-colors">
+              Terms &amp; Conditions
+            </Link>
+            <Link to={ROUTES.CONTACT} className="hover:text-indigo-800 transition-colors">
+              Support
+            </Link>
           </div>
         </div>
       </Container>

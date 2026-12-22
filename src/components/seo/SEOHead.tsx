@@ -9,25 +9,24 @@ export interface SEOHeadProps {
   ogType?: 'website' | 'article' | 'place';
   jsonLd?: Record<string, any> | Array<Record<string, any>>;
   keywords?: string[];
+  noIndex?: boolean;
 }
 
 export const SEOHead: React.FC<SEOHeadProps> = ({
   title,
   description,
   canonicalUrl,
-  ogImage = 'https://images.unsplash.com/photo-1587474260584-136574528ed5?w=1200',
+  ogImage,
   ogType = 'website',
   jsonLd,
   keywords,
+  noIndex = false,
 }) => {
   useEffect(() => {
-    // 1. Update document title
-    const fullTitle = title.includes('SpotPicx') || title.includes('SpotPicks')
-      ? title
-      : `${title} | SpotPicx`;
+    const fullTitle =
+      title.includes('SpotPicx') || title.includes('SpotPicks') ? title : `${title} | SpotPicx`;
     document.title = fullTitle;
 
-    // 2. Helper to set or create meta tag
     const setMeta = (name: string, content: string, isProperty = false) => {
       const attr = isProperty ? 'property' : 'name';
       let element = document.querySelector(`meta[${attr}="${name}"]`);
@@ -39,36 +38,34 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       element.setAttribute('content', content);
     };
 
-    // Standard description
     setMeta('description', description);
+    setMeta('robots', noIndex ? 'noindex, nofollow' : 'index, follow');
+
     if (keywords && keywords.length > 0) {
       setMeta('keywords', keywords.join(', '));
     }
 
-    // Canonical link calculation (strictly using https://spotpicx.me apex domain)
     const effectiveCanonicalUrl = toCanonicalUrl(canonicalUrl);
 
-    // Resolve og:image absolute URL
-    const resolvedOgImage = ogImage.startsWith('http')
-      ? ogImage
-      : `${SITE_URL}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`;
-
-    // OpenGraph metadata
     setMeta('og:title', fullTitle, true);
     setMeta('og:description', description, true);
     setMeta('og:type', ogType, true);
-    setMeta('og:image', resolvedOgImage, true);
     setMeta('og:url', effectiveCanonicalUrl, true);
     setMeta('og:site_name', 'SpotPicx', true);
 
-    // Twitter Card metadata
     setMeta('twitter:card', 'summary_large_image');
     setMeta('twitter:title', fullTitle);
     setMeta('twitter:description', description);
-    setMeta('twitter:image', resolvedOgImage);
     setMeta('twitter:url', effectiveCanonicalUrl);
 
-    // Canonical link tag
+    if (ogImage) {
+      const resolvedOgImage = ogImage.startsWith('http')
+        ? ogImage
+        : `${SITE_URL}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`;
+      setMeta('og:image', resolvedOgImage, true);
+      setMeta('twitter:image', resolvedOgImage);
+    }
+
     let canonicalEl = document.querySelector('link[rel="canonical"]');
     if (!canonicalEl) {
       canonicalEl = document.createElement('link');
@@ -77,7 +74,6 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     }
     canonicalEl.setAttribute('href', effectiveCanonicalUrl);
 
-    // 3. Inject JSON-LD Schema Script
     const scriptId = 'spotpicx-jsonld-schema';
     const legacyScript = document.getElementById('spotpicks-jsonld-schema');
     if (legacyScript) {
@@ -92,12 +88,12 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
       const script = document.createElement('script');
       script.id = scriptId;
       script.type = 'application/ld+json';
-      // Normalize any old domain strings in jsonLd payload
       const jsonStr = JSON.stringify(jsonLd)
         .replace(/https?:\/\/(www\.)?spotpicks\.in/g, SITE_URL)
         .replace(/https?:\/\/(www\.)?spotpicks\.delhi/g, SITE_URL)
-        .replace(/https?:\/\/(www\.)?spotpicx\.com/g, SITE_URL);
-      script.innerHTML = jsonStr;
+        .replace(/https?:\/\/(www\.)?spotpicx\.com/g, SITE_URL)
+        .replace(/</g, '\\u003c');
+      script.textContent = jsonStr;
       document.head.appendChild(script);
     }
 
@@ -107,7 +103,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
         cleanupScript.remove();
       }
     };
-  }, [title, description, canonicalUrl, ogImage, ogType, jsonLd, keywords]);
+  }, [title, description, canonicalUrl, ogImage, ogType, jsonLd, keywords, noIndex]);
 
   return null;
 };

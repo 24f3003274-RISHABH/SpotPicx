@@ -3,7 +3,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import { randomUUID } from 'crypto';
 import { sanitizeMiddleware } from './middleware/sanitize.middleware';
+import { publicApiLimiter } from './middleware/rateLimiter';
 import { apiV1Routes } from './routes/index';
 import { notFoundHandler } from './middleware/notFound';
 import { errorHandler } from './middleware/errorHandler';
@@ -11,6 +13,20 @@ import { ENV } from './config/env';
 
 export const createApp = () => {
   const app = express();
+
+  // Trust Render / reverse-proxy headers so req.ip reflects the real client IP
+  app.set('trust proxy', 1);
+
+  // Attach lightweight correlation ID for debugging without exposing internals
+  app.use((req, res, next) => {
+    const incomingId = req.headers['x-request-id'];
+    const requestId =
+      typeof incomingId === 'string' && incomingId.length > 0 && incomingId.length <= 64
+        ? incomingId
+        : randomUUID();
+    res.setHeader('X-Request-Id', requestId);
+    next();
+  });
 
   // Security headers with content security policy configured for development and preview
   app.use(
@@ -69,6 +85,9 @@ export const createApp = () => {
 
   // Sanitize inputs to prevent MongoDB injection and XSS
   app.use(sanitizeMiddleware);
+
+  // Baseline rate limiting for API routes
+  app.use(ENV.API_PREFIX, publicApiLimiter);
 
   // API v1 Routes
   app.use(ENV.API_PREFIX, apiV1Routes);

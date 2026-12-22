@@ -29,6 +29,15 @@ export const ROUTES = {
   SPECIAL_DISCOVERY: '/discover',
   PRICING: '/pricing',
 
+  // Trust, Company & Legal Pages
+  ABOUT: '/about',
+  CONTACT: '/contact',
+  PRIVACY: '/privacy',
+  TERMS: '/terms',
+  COMMUNITY_GUIDELINES: '/community-guidelines',
+  LISTING_GUIDELINES: '/listing-guidelines',
+  REVIEW_POLICY: '/review-policy',
+
   // Phase 21: India-wide Scalability Routes
   INDIA: '/india',
   INDIA_STATE: '/india/:stateSlug',

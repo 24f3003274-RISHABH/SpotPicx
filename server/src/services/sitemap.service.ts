@@ -7,6 +7,15 @@ import { ArticleService } from './article.service';
 import { BookService } from './book.service';
 import { AuthorService } from './author.service';
 import { mockBusinesses, mockCategories, mockLocations } from './seed.data';
+import { ENV } from '../config/env';
+
+const escapeXml = (str: string): string =>
+  str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 
 export class SitemapService {
   /**
@@ -38,7 +47,7 @@ export class SitemapService {
       }
     };
 
-    // 1. Core High-Priority Pages
+    // 1. Core High-Priority Pages & Trust/Legal Pages
     const staticRoutes = [
       { path: '', priority: '1.0', changefreq: 'daily' },
       { path: '/explore', priority: '0.9', changefreq: 'daily' },
@@ -63,6 +72,14 @@ export class SitemapService {
       { path: '/housing', priority: '0.8', changefreq: 'daily' },
       { path: '/jobs', priority: '0.7', changefreq: 'daily' },
       { path: '/pricing', priority: '0.6', changefreq: 'monthly' },
+      // Trust, Editorial & Legal Pages
+      { path: '/about', priority: '0.6', changefreq: 'monthly' },
+      { path: '/contact', priority: '0.6', changefreq: 'monthly' },
+      { path: '/privacy', priority: '0.4', changefreq: 'yearly' },
+      { path: '/terms', priority: '0.4', changefreq: 'yearly' },
+      { path: '/community-guidelines', priority: '0.5', changefreq: 'monthly' },
+      { path: '/listing-guidelines', priority: '0.5', changefreq: 'monthly' },
+      { path: '/review-policy', priority: '0.5', changefreq: 'monthly' },
       // BRICS 2026 India Knowledge Hub
       { path: '/brics', priority: '0.95', changefreq: 'daily' },
       { path: '/brics/2026', priority: '0.90', changefreq: 'weekly' },
@@ -84,7 +101,10 @@ export class SitemapService {
       addUrl(r.path, r.priority, r.changefreq);
     }
 
-    // 2. SEO Landing Pages (Top 10 Guides) - Highest SEO Priority
+    const isDbConnected = mongoose.connection.readyState === 1;
+    const isProd = ENV.NODE_ENV === 'production';
+
+    // 2. SEO Landing Pages (Top 10 Guides)
     try {
       const seoPages = await SeoPageService.getAllPublished();
       for (const sp of seoPages) {
@@ -133,17 +153,12 @@ export class SitemapService {
       console.warn('Error adding authors to sitemap:', e);
     }
 
-    const isDbConnected = mongoose.connection.readyState === 1;
-
-    // 6. Categories & Category Hubs
+    // 6. Categories & Category Hubs (never inject mock rows in production)
     try {
       let categories: any[] = [];
       if (isDbConnected) {
-        try {
-          categories = await Category.find({ isActive: true }).lean();
-        } catch (err) {}
-      }
-      if (!categories || categories.length === 0) {
+        categories = await Category.find({ isActive: true }).select('slug').lean();
+      } else if (!isProd) {
         categories = mockCategories;
       }
 
@@ -161,11 +176,8 @@ export class SitemapService {
     try {
       let locations: any[] = [];
       if (isDbConnected) {
-        try {
-          locations = await Location.find({ isActive: true }).lean();
-        } catch (err) {}
-      }
-      if (!locations || locations.length === 0) {
+        locations = await Location.find({ isActive: true }).select('slug').lean();
+      } else if (!isProd) {
         locations = mockLocations;
       }
 
@@ -178,15 +190,14 @@ export class SitemapService {
       console.warn('Error adding locations to sitemap:', e);
     }
 
-    // 8. Verified Businesses & Spots
+    // 8. Published & Active Businesses
     try {
       let businesses: any[] = [];
       if (isDbConnected) {
-        try {
-          businesses = await Business.find({ status: 'ACTIVE' }).select('slug _id updatedAt').lean();
-        } catch (err) {}
-      }
-      if (!businesses || businesses.length === 0) {
+        businesses = await Business.find({ status: { $in: ['ACTIVE', 'PUBLISHED'] } })
+          .select('slug _id updatedAt')
+          .lean();
+      } else if (!isProd) {
         businesses = mockBusinesses;
       }
 
@@ -199,14 +210,14 @@ export class SitemapService {
       console.warn('Error adding businesses to sitemap:', e);
     }
 
-    // Generate XML structure
+    // Generate escaped XML structure
     const xmlEntries = urls
       .map(
         (u) => `  <url>
-    <loc>${u.loc}</loc>
-    <lastmod>${u.lastmod}</lastmod>
-    <changefreq>${u.changefreq}</changefreq>
-    <priority>${u.priority}</priority>
+    <loc>${escapeXml(u.loc)}</loc>
+    <lastmod>${escapeXml(u.lastmod)}</lastmod>
+    <changefreq>${escapeXml(u.changefreq)}</changefreq>
+    <priority>${escapeXml(u.priority)}</priority>
   </url>`
       )
       .join('\n');
@@ -221,7 +232,7 @@ ${xmlEntries}
   }
 
   /**
-   * Generates a compliant robots.txt
+   * Generates a compliant robots.txt aligned with public/robots.txt
    */
   public static generateRobotsTxt(inputBaseUrl = 'https://spotpicx.me'): string {
     const baseUrl = this.resolveBaseUrl(inputBaseUrl);
@@ -244,8 +255,15 @@ Allow: /brics/
 Allow: /business/
 Allow: /best-*
 Allow: /top-*
+Allow: /about
+Allow: /contact
+Allow: /privacy
+Allow: /terms
+Allow: /community-guidelines
+Allow: /listing-guidelines
+Allow: /review-policy
 
-# Protect Administrative and Private User Paths
+# Protect Administrative, Private User, and Parameterized Search Paths
 Disallow: /admin/
 Disallow: /business/dashboard
 Disallow: /business/leads
@@ -257,6 +275,7 @@ Disallow: /login
 Disallow: /register
 Disallow: /profile
 Disallow: /saved
+Disallow: /search
 Disallow: /api/
 
 # XML Sitemap Directive

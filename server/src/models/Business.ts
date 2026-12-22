@@ -3,6 +3,14 @@ import mongoose, { Document, Schema, Model } from 'mongoose';
 export type PriceRange = 'BUDGET' | 'MODERATE' | 'PREMIUM' | 'LUXURY';
 export type BusinessStatus = 'PUBLISHED' | 'ACTIVE' | 'DRAFT' | 'PENDING_REVIEW' | 'PENDING' | 'REJECTED' | 'ARCHIVED';
 export type ClaimStatus = 'UNCLAIMED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+export type VerificationStatus =
+  | 'UNCLAIMED'
+  | 'OWNER_SUBMITTED'
+  | 'COMMUNITY_SUBMITTED'
+  | 'UNDER_REVIEW'
+  | 'VERIFIED'
+  | 'NEEDS_UPDATE'
+  | 'SUSPENDED';
 
 export interface IMenuItem {
   _id?: string;
@@ -95,6 +103,10 @@ export interface IBusiness extends Document {
   city: string;
   state: string;
   country: string;
+  countryCode: string;
+  currency: string;
+  timezone: string;
+  locale: string;
   pincode: string;
   latitude: number;
   longitude: number;
@@ -116,8 +128,11 @@ export interface IBusiness extends Document {
   menu?: IMenuItem[];
   openingHours: Record<string, string>;
   verified: boolean;
+  verificationStatus: VerificationStatus;
   claimed: boolean;
   claimStatus: ClaimStatus;
+  isSponsored: boolean;
+  sponsoredLabel: string;
   owner?: mongoose.Types.ObjectId | null;
   status: BusinessStatus;
   // Place Intelligence (Phase 16)
@@ -216,6 +231,28 @@ const BusinessSchema = new Schema<IBusiness>(
       default: 'India',
       trim: true,
     },
+    countryCode: {
+      type: String,
+      default: 'IN',
+      uppercase: true,
+      trim: true,
+    },
+    currency: {
+      type: String,
+      default: 'INR',
+      uppercase: true,
+      trim: true,
+    },
+    timezone: {
+      type: String,
+      default: 'Asia/Kolkata',
+      trim: true,
+    },
+    locale: {
+      type: String,
+      default: 'en-IN',
+      trim: true,
+    },
     pincode: {
       type: String,
       default: '',
@@ -279,7 +316,7 @@ const BusinessSchema = new Schema<IBusiness>(
     },
     rating: {
       type: Number,
-      default: 4.5,
+      default: 0,
       min: 0,
       max: 5,
       index: true,
@@ -321,19 +358,25 @@ const BusinessSchema = new Schema<IBusiness>(
     openingHours: {
       type: Map,
       of: String,
-      default: () => ({
-        Monday: '09:00 AM - 10:00 PM',
-        Tuesday: '09:00 AM - 10:00 PM',
-        Wednesday: '09:00 AM - 10:00 PM',
-        Thursday: '09:00 AM - 10:00 PM',
-        Friday: '09:00 AM - 10:00 PM',
-        Saturday: '09:00 AM - 11:00 PM',
-        Sunday: '09:00 AM - 11:00 PM',
-      }),
+      default: () => ({}),
     },
     verified: {
       type: Boolean,
       default: false,
+      index: true,
+    },
+    verificationStatus: {
+      type: String,
+      enum: [
+        'UNCLAIMED',
+        'OWNER_SUBMITTED',
+        'COMMUNITY_SUBMITTED',
+        'UNDER_REVIEW',
+        'VERIFIED',
+        'NEEDS_UPDATE',
+        'SUSPENDED',
+      ],
+      default: 'UNCLAIMED',
       index: true,
     },
     claimed: {
@@ -346,6 +389,17 @@ const BusinessSchema = new Schema<IBusiness>(
       enum: ['UNCLAIMED', 'PENDING', 'VERIFIED', 'REJECTED'],
       default: 'UNCLAIMED',
       index: true,
+    },
+    isSponsored: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    sponsoredLabel: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 40,
     },
     owner: {
       type: Schema.Types.ObjectId,
