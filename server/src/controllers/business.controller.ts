@@ -96,25 +96,8 @@ export class BusinessController {
 
   public static async getBusinesses(req: Request, res: Response): Promise<void> {
     try {
-      const {
-        page,
-        limit,
-        category,
-        locality,
-        city,
-        state,
-        country,
-        priceRange,
-        verified,
-        rating,
-        tags,
-        q,
-        lat,
-        lng,
-        radiusKm,
-        radius,
-        sort,
-      } = req.query;
+      const { page, limit, category, locality, city, priceRange, verified, rating, tags, q, sort } =
+        req.query;
 
       const result = await BusinessService.getBusinesses({
         page: page ? Number(page) : undefined,
@@ -122,16 +105,11 @@ export class BusinessController {
         category: category ? String(category) : undefined,
         locality: locality ? String(locality) : undefined,
         city: city ? String(city) : undefined,
-        state: state ? String(state) : undefined,
-        country: country ? String(country) : undefined,
         priceRange: priceRange ? String(priceRange) : undefined,
         verified: verified !== undefined ? String(verified) : undefined,
         rating: rating ? Number(rating) : undefined,
         tags: tags ? (Array.isArray(tags) ? (tags as string[]) : String(tags).split(',')) : undefined,
         q: q ? String(q) : undefined,
-        lat: lat !== undefined ? Number(lat) : undefined,
-        lng: lng !== undefined ? Number(lng) : undefined,
-        radiusKm: radiusKm !== undefined ? Number(radiusKm) : radius !== undefined ? Number(radius) : undefined,
         sort: sort as any,
       });
 

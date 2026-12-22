@@ -12,20 +12,6 @@ const createDbUnavailableError = (msg?: string) => {
 };
 import { CreateBusinessInput, UpdateBusinessInput } from '../validators/business.validator';
 
-const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const haversineDistanceKm = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const R = 6371;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c * 10) / 10;
-};
-
 export interface BusinessQueryParams {
   page?: number;
   limit?: number;
@@ -39,10 +25,7 @@ export interface BusinessQueryParams {
   rating?: number | string;
   tags?: string | string[];
   q?: string;
-  lat?: number | string;
-  lng?: number | string;
-  radiusKm?: number | string;
-  sort?: 'rating' | 'reviews' | 'newest' | 'name' | 'distance';
+  sort?: 'rating' | 'reviews' | 'newest' | 'name';
 }
 
 export class BusinessService {
@@ -57,22 +40,17 @@ export class BusinessService {
 
         // State filter
         if (params.state) {
-          filter.state = new RegExp(`^${escapeRegex(params.state.trim())}$`, 'i');
+          filter.state = new RegExp(`^${params.state}$`, 'i');
         }
 
         // City filter
         if (params.city) {
-          filter.city = new RegExp(`^${escapeRegex(params.city.trim())}$`, 'i');
-        }
-
-        // Country filter
-        if (params.country) {
-          filter.country = new RegExp(`^${escapeRegex(params.country.trim())}$`, 'i');
+          filter.city = new RegExp(`^${params.city}$`, 'i');
         }
 
         // Locality filter
         if (params.locality) {
-          filter.locality = new RegExp(escapeRegex(params.locality.trim()), 'i');
+          filter.locality = new RegExp(params.locality, 'i');
         }
 
         // Price range filter
@@ -108,43 +86,16 @@ export class BusinessService {
           }
         }
 
-        // Full text search query (regex-escaped to prevent ReDoS/injection)
+        // Full text search query
         if (params.q && params.q.trim()) {
-          const safeKeyword = escapeRegex(params.q.trim());
-          const searchOr = [
-            { name: { $regex: safeKeyword, $options: 'i' } },
-            { description: { $regex: safeKeyword, $options: 'i' } },
-            { shortDescription: { $regex: safeKeyword, $options: 'i' } },
-            { tags: { $in: [new RegExp(safeKeyword, 'i')] } },
-            { locality: { $regex: safeKeyword, $options: 'i' } },
+          const keyword = params.q.trim();
+          filter.$or = [
+            { name: { $regex: keyword, $options: 'i' } },
+            { description: { $regex: keyword, $options: 'i' } },
+            { shortDescription: { $regex: keyword, $options: 'i' } },
+            { tags: { $in: [new RegExp(keyword, 'i')] } },
+            { locality: { $regex: keyword, $options: 'i' } },
           ];
-          if (filter.$or) {
-            filter.$and = [{ $or: filter.$or }, { $or: searchOr }];
-            delete filter.$or;
-          } else {
-            filter.$or = searchOr;
-          }
-        }
-
-        // Optional geospatial filter (only applied when user explicitly grants coords)
-        const latNum = params.lat !== undefined ? Number(params.lat) : NaN;
-        const lngNum = params.lng !== undefined ? Number(params.lng) : NaN;
-        const hasValidGeo =
-          Number.isFinite(latNum) &&
-          Number.isFinite(lngNum) &&
-          latNum >= -90 &&
-          latNum <= 90 &&
-          lngNum >= -180 &&
-          lngNum <= 180;
-
-        if (hasValidGeo) {
-          const radiusKm = Math.min(100, Math.max(1, Number(params.radiusKm) || 10));
-          const radiusInRadians = radiusKm / 6378.1;
-          filter.location = {
-            $geoWithin: {
-              $centerSphere: [[lngNum, latNum], radiusInRadians],
-            },
-          };
         }
 
         // Sort configuration
@@ -154,7 +105,7 @@ export class BusinessService {
         else if (params.sort === 'name') sortOption = { name: 1 };
         else if (params.sort === 'rating') sortOption = { rating: -1 };
 
-        const [rawItems, total] = await Promise.all([
+        const [items, total] = await Promise.all([
           Business.find(filter)
             .populate('category', 'name slug icon image')
             .populate('categories', 'name slug icon')
@@ -164,23 +115,6 @@ export class BusinessService {
             .lean(),
           Business.countDocuments(filter),
         ]);
-
-        let items: any[] = rawItems;
-        if (hasValidGeo) {
-          items = rawItems
-            .map((item: any) => {
-              const itemLat = Number(item.latitude ?? item.location?.coordinates?.[1]);
-              const itemLng = Number(item.longitude ?? item.location?.coordinates?.[0]);
-              const distanceKm =
-                Number.isFinite(itemLat) && Number.isFinite(itemLng)
-                  ? haversineDistanceKm(latNum, lngNum, itemLat, itemLng)
-                  : undefined;
-              return distanceKm !== undefined ? { ...item, distanceKm } : item;
-            })
-            .sort((a: any, b: any) =>
-              params.sort === 'distance' ? (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999) : 0
-            );
-        }
 
         const totalPages = Math.ceil(total / limit);
 
@@ -390,8 +324,8 @@ export class BusinessService {
       _id: newId,
       ...input,
       slug,
-      rating: 0,
-      reviewCount: 0,
+      rating: 5.0,
+      reviewCount: 1,
       coverImage: input.images?.[0] || '',
       thumbnail: input.images?.[0] || '',
       gallery: (input.images || []).map((imgUrl, idx) => ({

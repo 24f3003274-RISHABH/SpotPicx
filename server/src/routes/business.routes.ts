@@ -4,7 +4,6 @@ import { ClaimController } from '../controllers/claim.controller';
 import { OfferController } from '../controllers/offer.controller';
 import { AnalyticsController } from '../controllers/analytics.controller';
 import { authenticate, authorize } from '../middleware/auth.middleware';
-import { aiLimiter, submissionLimiter } from '../middleware/rateLimiter';
 import { USER_ROLES } from '../constants/roles';
 
 const router = Router();
@@ -13,10 +12,10 @@ const router = Router();
 router.get('/', BusinessController.getBusinesses);
 
 // POST /api/v1/businesses/:id/ask-place - Ask AI specific questions about this venue
-router.post('/:id/ask-place', aiLimiter, BusinessController.askAboutPlace);
+router.post('/:id/ask-place', BusinessController.askAboutPlace);
 
 // POST /api/v1/businesses/:id/generate-summary - Generate or refresh concise AI place summary
-router.post('/:id/generate-summary', aiLimiter, BusinessController.generateSummary);
+router.post('/:id/generate-summary', BusinessController.generateSummary);
 
 // GET /api/v1/businesses/:slug
 router.get('/:slug', BusinessController.getBusinessBySlug);
@@ -25,10 +24,10 @@ router.get('/:slug', BusinessController.getBusinessBySlug);
 router.get('/:id/offers', OfferController.getOffersByBusiness);
 
 // POST /api/v1/businesses/:id/track (track views, directions, calls)
-router.post('/:id/track', submissionLimiter, AnalyticsController.trackAction);
+router.post('/:id/track', AnalyticsController.trackAction);
 
 // POST /api/v1/businesses/:id/claim - Authenticated user can submit ownership claim
-router.post('/:id/claim', authenticate, submissionLimiter, ClaimController.submitClaim);
+router.post('/:id/claim', authenticate, ClaimController.submitClaim);
 
 // POST /api/v1/businesses/batch - Authorized roles batch creation
 router.post(

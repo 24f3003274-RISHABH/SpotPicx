@@ -1,338 +1,297 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MainLayout } from '../layouts/MainLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { HomePage } from '../pages/HomePage';
+import { ExplorePage } from '../pages/ExplorePage';
+import { CategoriesPage } from '../pages/CategoriesPage';
+import { CategoryDetailPage } from '../pages/CategoryDetailPage';
+import { LocationsPage } from '../pages/LocationsPage';
+import { LocationDetailPage } from '../pages/LocationDetailPage';
+import { LocationHubPage } from '../pages/LocationHubPage';
+import { SearchPage } from '../pages/SearchPage';
+import { BusinessDetailPage } from '../pages/BusinessDetailPage';
+import { LoginPage } from '../pages/LoginPage';
+import { RegisterPage } from '../pages/RegisterPage';
+import { ProfilePage } from '../pages/ProfilePage';
+import { SavedSpotsPage } from '../pages/SavedSpotsPage';
+import { CollectionsPage } from '../pages/CollectionsPage';
+import { CollectionDetailPage } from '../pages/CollectionDetailPage';
+import { ArticlesPage } from '../pages/ArticlesPage';
+import { ArticleDetailPage } from '../pages/ArticleDetailPage';
+import { EventsPage } from '../pages/EventsPage';
+import { EventDetailPage } from '../pages/EventDetailPage';
+import { OffersPage } from '../pages/OffersPage';
+import { StudentHubPage } from '../pages/StudentHubPage';
+import { StudentOpportunitiesPage } from '../pages/StudentOpportunitiesPage';
+import { HousingPage } from '../pages/HousingPage';
+import { JobsPage } from '../pages/JobsPage';
+import { SpecialDiscoveryPage } from '../pages/SpecialDiscoveryPage';
+import { SeoPageTemplate } from '../pages/SeoPageTemplate';
+import { PricingPage } from '../pages/PricingPage';
+import { IndiaExpansionPage } from '../pages/IndiaExpansionPage';
+import { StateOverviewPage } from '../pages/StateOverviewPage';
+import { CityDiscoveryPage } from '../pages/CityDiscoveryPage';
+import { DelhiHeritageHubPage } from '../pages/delhi/DelhiHeritageHubPage';
+import { DelhiHeritagePlaceDetailPage } from '../pages/delhi/DelhiHeritagePlaceDetailPage';
+import { DelhiHeritageGuideDetailPage } from '../pages/delhi/DelhiHeritageGuideDetailPage';
+import { SpiritualHubPage } from '../pages/spiritual/SpiritualHubPage';
+import { SpiritualStatePage } from '../pages/spiritual/SpiritualStatePage';
+import { SpiritualPlaceDetailPage } from '../pages/spiritual/SpiritualPlaceDetailPage';
+import { SpiritualGuideDetailPage } from '../pages/spiritual/SpiritualGuideDetailPage';
+import { SpiritualTraditionPage } from '../pages/spiritual/SpiritualTraditionPage';
+import { WeekendGetawaysHubPage } from '../pages/getaways/WeekendGetawaysHubPage';
+import { GetawayDetailPage } from '../pages/getaways/GetawayDetailPage';
+import { GetawayGuideDetailPage } from '../pages/getaways/GetawayGuideDetailPage';
+import { GuidesIndexPage } from '../pages/guides/GuidesIndexPage';
+import { GuideDetailPage } from '../pages/guides/GuideDetailPage';
+import { NotFoundPage } from '../pages/NotFoundPage';
 import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { ROUTES } from '../constants/routes';
 
-// Lightweight fallback shown while lazy-loaded route chunks download
-const RouteFallback: React.FC = () => (
-  <div className="min-h-[50vh] flex items-center justify-center px-4 py-16">
-    <div className="flex flex-col items-center gap-3 text-slate-500">
-      <div className="h-6 w-6 rounded-full border-2 border-slate-200 border-t-indigo-800 animate-spin" />
-      <span className="text-xs font-medium">Loading page...</span>
-    </div>
-  </div>
-);
+// Business Owner Dashboard Components
+import { BusinessDashboardLayout } from '../pages/business/BusinessDashboardLayout';
+import { BusinessOverviewTab } from '../pages/business/BusinessOverviewTab';
+import { BusinessListingsTab } from '../pages/business/BusinessListingsTab';
+import { BusinessListingEditor } from '../pages/business/BusinessListingEditor';
+import { BusinessLeadsTab } from '../pages/business/BusinessLeadsTab';
+import { BusinessSubscriptionTab } from '../pages/business/BusinessSubscriptionTab';
+import { BusinessReviewsTab } from '../pages/business/BusinessReviewsTab';
+import { BusinessOffersTab } from '../pages/business/BusinessOffersTab';
+import { BusinessAnalyticsTab } from '../pages/business/BusinessAnalyticsTab';
 
-// Helper to lazy-load named exports cleanly
-function lazyNamed<T extends Record<string, any>>(
-  loader: () => Promise<T>,
-  name: keyof T
-) {
-  return lazy(() => loader().then((m) => ({ default: m[name] as React.ComponentType<any> })));
-}
+// Admin Dashboard Components
+import { AdminDashboardLayout } from '../pages/admin/AdminDashboardLayout';
+import { AdminOverviewTab } from '../pages/admin/AdminOverviewTab';
+import { AdminRevenueTab } from '../pages/admin/AdminRevenueTab';
+import { AdminAnalyticsTab } from '../pages/admin/AdminAnalyticsTab';
+import { AdminUsersTab } from '../pages/admin/AdminUsersTab';
+import { AdminBusinessesTab } from '../pages/admin/AdminBusinessesTab';
+import { AdminClaimsTab } from '../pages/admin/AdminClaimsTab';
+import { AdminCategoriesTab } from '../pages/admin/AdminCategoriesTab';
+import { AdminLocationsTab } from '../pages/admin/AdminLocationsTab';
+import { AdminReviewsTab } from '../pages/admin/AdminReviewsTab';
+import { AdminReportsTab } from '../pages/admin/AdminReportsTab';
+import { AdminEventsTab } from '../pages/admin/AdminEventsTab';
+import { AdminOffersTab } from '../pages/admin/AdminOffersTab';
+import { AdminArticlesTab } from '../pages/admin/AdminArticlesTab';
+import { AdminOpportunitiesTab } from '../pages/admin/AdminOpportunitiesTab';
+import { AdminSeoPagesTab } from '../pages/admin/AdminSeoPagesTab';
+import { AdminDataSourcesTab } from '../pages/admin/AdminDataSourcesTab';
+import { AdminGuidesTab } from '../pages/admin/AdminGuidesTab';
+import { AdminBooksTab } from '../pages/admin/AdminBooksTab';
+import { AdminAuthorsTab } from '../pages/admin/AdminAuthorsTab';
 
-// Primary discovery pages (lazy split to keep initial bundle lean on mobile)
-const ExplorePage = lazyNamed(() => import('../pages/ExplorePage'), 'ExplorePage');
-const CategoriesPage = lazyNamed(() => import('../pages/CategoriesPage'), 'CategoriesPage');
-const CategoryDetailPage = lazyNamed(() => import('../pages/CategoryDetailPage'), 'CategoryDetailPage');
-const LocationsPage = lazyNamed(() => import('../pages/LocationsPage'), 'LocationsPage');
-const LocationDetailPage = lazyNamed(() => import('../pages/LocationDetailPage'), 'LocationDetailPage');
-const LocationHubPage = lazyNamed(() => import('../pages/LocationHubPage'), 'LocationHubPage');
-const SearchPage = lazyNamed(() => import('../pages/SearchPage'), 'SearchPage');
-const BusinessDetailPage = lazyNamed(() => import('../pages/BusinessDetailPage'), 'BusinessDetailPage');
-const LoginPage = lazyNamed(() => import('../pages/LoginPage'), 'LoginPage');
-const RegisterPage = lazyNamed(() => import('../pages/RegisterPage'), 'RegisterPage');
-const ProfilePage = lazyNamed(() => import('../pages/ProfilePage'), 'ProfilePage');
-const SavedSpotsPage = lazyNamed(() => import('../pages/SavedSpotsPage'), 'SavedSpotsPage');
-const CollectionsPage = lazyNamed(() => import('../pages/CollectionsPage'), 'CollectionsPage');
-const CollectionDetailPage = lazyNamed(() => import('../pages/CollectionDetailPage'), 'CollectionDetailPage');
-const ArticlesPage = lazyNamed(() => import('../pages/ArticlesPage'), 'ArticlesPage');
-const ArticleDetailPage = lazyNamed(() => import('../pages/ArticleDetailPage'), 'ArticleDetailPage');
-const EventsPage = lazyNamed(() => import('../pages/EventsPage'), 'EventsPage');
-const EventDetailPage = lazyNamed(() => import('../pages/EventDetailPage'), 'EventDetailPage');
-const OffersPage = lazyNamed(() => import('../pages/OffersPage'), 'OffersPage');
-const StudentHubPage = lazyNamed(() => import('../pages/StudentHubPage'), 'StudentHubPage');
-const StudentOpportunitiesPage = lazyNamed(() => import('../pages/StudentOpportunitiesPage'), 'StudentOpportunitiesPage');
-const HousingPage = lazyNamed(() => import('../pages/HousingPage'), 'HousingPage');
-const JobsPage = lazyNamed(() => import('../pages/JobsPage'), 'JobsPage');
-const SpecialDiscoveryPage = lazyNamed(() => import('../pages/SpecialDiscoveryPage'), 'SpecialDiscoveryPage');
-const SeoPageTemplate = lazyNamed(() => import('../pages/SeoPageTemplate'), 'SeoPageTemplate');
-const PricingPage = lazyNamed(() => import('../pages/PricingPage'), 'PricingPage');
-const NotFoundPage = lazyNamed(() => import('../pages/NotFoundPage'), 'NotFoundPage');
-const TrustLegalPage = lazyNamed(() => import('../pages/TrustLegalPage'), 'TrustLegalPage');
+// Books & Knowledge Discovery Hub
+import { BooksHubPage } from '../pages/books/BooksHubPage';
+import { BookDetailPage } from '../pages/books/BookDetailPage';
+import { BookCategoriesPage } from '../pages/books/BookCategoriesPage';
+import { BookCollectionsPage } from '../pages/books/BookCollectionsPage';
+import { BookCollectionDetailPage } from '../pages/books/BookCollectionDetailPage';
+import { AuthorListPage } from '../pages/books/AuthorListPage';
+import { AuthorDetailPage } from '../pages/books/AuthorDetailPage';
+import { ReadingPathsPage } from '../pages/books/ReadingPathsPage';
+import { ReadingPathDetailPage } from '../pages/books/ReadingPathDetailPage';
 
-// India Expansion
-const IndiaExpansionPage = lazyNamed(() => import('../pages/IndiaExpansionPage'), 'IndiaExpansionPage');
-const StateOverviewPage = lazyNamed(() => import('../pages/StateOverviewPage'), 'StateOverviewPage');
-const CityDiscoveryPage = lazyNamed(() => import('../pages/CityDiscoveryPage'), 'CityDiscoveryPage');
-
-// Delhi Heritage Hub
-const DelhiHeritageHubPage = lazyNamed(() => import('../pages/delhi/DelhiHeritageHubPage'), 'DelhiHeritageHubPage');
-const DelhiHeritagePlaceDetailPage = lazyNamed(() => import('../pages/delhi/DelhiHeritagePlaceDetailPage'), 'DelhiHeritagePlaceDetailPage');
-const DelhiHeritageGuideDetailPage = lazyNamed(() => import('../pages/delhi/DelhiHeritageGuideDetailPage'), 'DelhiHeritageGuideDetailPage');
-
-// Spiritual India Hub
-const SpiritualHubPage = lazyNamed(() => import('../pages/spiritual/SpiritualHubPage'), 'SpiritualHubPage');
-const SpiritualStatePage = lazyNamed(() => import('../pages/spiritual/SpiritualStatePage'), 'SpiritualStatePage');
-const SpiritualPlaceDetailPage = lazyNamed(() => import('../pages/spiritual/SpiritualPlaceDetailPage'), 'SpiritualPlaceDetailPage');
-const SpiritualGuideDetailPage = lazyNamed(() => import('../pages/spiritual/SpiritualGuideDetailPage'), 'SpiritualGuideDetailPage');
-const SpiritualTraditionPage = lazyNamed(() => import('../pages/spiritual/SpiritualTraditionPage'), 'SpiritualTraditionPage');
-
-// Weekend Getaways Hub
-const WeekendGetawaysHubPage = lazyNamed(() => import('../pages/getaways/WeekendGetawaysHubPage'), 'WeekendGetawaysHubPage');
-const GetawayDetailPage = lazyNamed(() => import('../pages/getaways/GetawayDetailPage'), 'GetawayDetailPage');
-const GetawayGuideDetailPage = lazyNamed(() => import('../pages/getaways/GetawayGuideDetailPage'), 'GetawayGuideDetailPage');
-
-// Guides Content Engine
-const GuidesIndexPage = lazyNamed(() => import('../pages/guides/GuidesIndexPage'), 'GuidesIndexPage');
-const GuideDetailPage = lazyNamed(() => import('../pages/guides/GuideDetailPage'), 'GuideDetailPage');
-
-// Books & Authors Hub
-const BooksHubPage = lazyNamed(() => import('../pages/books/BooksHubPage'), 'BooksHubPage');
-const BookDetailPage = lazyNamed(() => import('../pages/books/BookDetailPage'), 'BookDetailPage');
-const BookCategoriesPage = lazyNamed(() => import('../pages/books/BookCategoriesPage'), 'BookCategoriesPage');
-const BookCollectionsPage = lazyNamed(() => import('../pages/books/BookCollectionsPage'), 'BookCollectionsPage');
-const BookCollectionDetailPage = lazyNamed(() => import('../pages/books/BookCollectionDetailPage'), 'BookCollectionDetailPage');
-const AuthorListPage = lazyNamed(() => import('../pages/books/AuthorListPage'), 'AuthorListPage');
-const AuthorDetailPage = lazyNamed(() => import('../pages/books/AuthorDetailPage'), 'AuthorDetailPage');
-const ReadingPathsPage = lazyNamed(() => import('../pages/books/ReadingPathsPage'), 'ReadingPathsPage');
-const ReadingPathDetailPage = lazyNamed(() => import('../pages/books/ReadingPathDetailPage'), 'ReadingPathDetailPage');
-
-// BRICS 2026 India Knowledge Hub
-const BricsHubPage = lazyNamed(() => import('../pages/brics/BricsHubPage'), 'BricsHubPage');
-const BricsCountryPage = lazyNamed(() => import('../pages/brics/BricsCountryPage'), 'BricsCountryPage');
-
-// Business Owner Dashboard (lazy-loaded — never downloaded by regular visitors)
-const BusinessDashboardLayout = lazyNamed(() => import('../pages/business/BusinessDashboardLayout'), 'BusinessDashboardLayout');
-const BusinessOverviewTab = lazyNamed(() => import('../pages/business/BusinessOverviewTab'), 'BusinessOverviewTab');
-const BusinessListingsTab = lazyNamed(() => import('../pages/business/BusinessListingsTab'), 'BusinessListingsTab');
-const BusinessListingEditor = lazyNamed(() => import('../pages/business/BusinessListingEditor'), 'BusinessListingEditor');
-const BusinessLeadsTab = lazyNamed(() => import('../pages/business/BusinessLeadsTab'), 'BusinessLeadsTab');
-const BusinessSubscriptionTab = lazyNamed(() => import('../pages/business/BusinessSubscriptionTab'), 'BusinessSubscriptionTab');
-const BusinessReviewsTab = lazyNamed(() => import('../pages/business/BusinessReviewsTab'), 'BusinessReviewsTab');
-const BusinessOffersTab = lazyNamed(() => import('../pages/business/BusinessOffersTab'), 'BusinessOffersTab');
-const BusinessAnalyticsTab = lazyNamed(() => import('../pages/business/BusinessAnalyticsTab'), 'BusinessAnalyticsTab');
-
-// Admin Control Center (lazy-loaded — isolated from public bundle)
-const AdminDashboardLayout = lazyNamed(() => import('../pages/admin/AdminDashboardLayout'), 'AdminDashboardLayout');
-const AdminOverviewTab = lazyNamed(() => import('../pages/admin/AdminOverviewTab'), 'AdminOverviewTab');
-const AdminRevenueTab = lazyNamed(() => import('../pages/admin/AdminRevenueTab'), 'AdminRevenueTab');
-const AdminAnalyticsTab = lazyNamed(() => import('../pages/admin/AdminAnalyticsTab'), 'AdminAnalyticsTab');
-const AdminUsersTab = lazyNamed(() => import('../pages/admin/AdminUsersTab'), 'AdminUsersTab');
-const AdminBusinessesTab = lazyNamed(() => import('../pages/admin/AdminBusinessesTab'), 'AdminBusinessesTab');
-const AdminClaimsTab = lazyNamed(() => import('../pages/admin/AdminClaimsTab'), 'AdminClaimsTab');
-const AdminCategoriesTab = lazyNamed(() => import('../pages/admin/AdminCategoriesTab'), 'AdminCategoriesTab');
-const AdminLocationsTab = lazyNamed(() => import('../pages/admin/AdminLocationsTab'), 'AdminLocationsTab');
-const AdminReviewsTab = lazyNamed(() => import('../pages/admin/AdminReviewsTab'), 'AdminReviewsTab');
-const AdminReportsTab = lazyNamed(() => import('../pages/admin/AdminReportsTab'), 'AdminReportsTab');
-const AdminEventsTab = lazyNamed(() => import('../pages/admin/AdminEventsTab'), 'AdminEventsTab');
-const AdminOffersTab = lazyNamed(() => import('../pages/admin/AdminOffersTab'), 'AdminOffersTab');
-const AdminArticlesTab = lazyNamed(() => import('../pages/admin/AdminArticlesTab'), 'AdminArticlesTab');
-const AdminOpportunitiesTab = lazyNamed(() => import('../pages/admin/AdminOpportunitiesTab'), 'AdminOpportunitiesTab');
-const AdminSeoPagesTab = lazyNamed(() => import('../pages/admin/AdminSeoPagesTab'), 'AdminSeoPagesTab');
-const AdminDataSourcesTab = lazyNamed(() => import('../pages/admin/AdminDataSourcesTab'), 'AdminDataSourcesTab');
-const AdminGuidesTab = lazyNamed(() => import('../pages/admin/AdminGuidesTab'), 'AdminGuidesTab');
-const AdminBooksTab = lazyNamed(() => import('../pages/admin/AdminBooksTab'), 'AdminBooksTab');
-const AdminAuthorsTab = lazyNamed(() => import('../pages/admin/AdminAuthorsTab'), 'AdminAuthorsTab');
-const AdminBricsTab = lazyNamed(() => import('../pages/admin/AdminBricsTab'), 'AdminBricsTab');
+// BRICS 2026 India Knowledge Hub Platform
+import { BricsHubPage } from '../pages/brics/BricsHubPage';
+import { BricsCountryPage } from '../pages/brics/BricsCountryPage';
+import { AdminBricsTab } from '../pages/admin/AdminBricsTab';
 
 export const AppRoutes: React.FC = () => {
   return (
-    <Suspense fallback={<RouteFallback />}>
-      <Routes>
-        {/* Main layout routes */}
-        <Route element={<MainLayout />}>
-          <Route path={ROUTES.HOME} element={<HomePage />} />
+    <Routes>
+      {/* Main layout routes */}
+      <Route element={<MainLayout />}>
+        <Route path={ROUTES.HOME} element={<HomePage />} />
+        
+        {/* Curated Explore Route */}
+        <Route path={ROUTES.EXPLORE} element={<ExplorePage />} />
 
-          {/* Trust, Company & Legal Pages (declared above /:slug catch-all) */}
-          <Route path={ROUTES.ABOUT} element={<TrustLegalPage page="about" />} />
-          <Route path={ROUTES.CONTACT} element={<TrustLegalPage page="contact" />} />
-          <Route path={ROUTES.PRIVACY} element={<TrustLegalPage page="privacy" />} />
-          <Route path={ROUTES.TERMS} element={<TrustLegalPage page="terms" />} />
-          <Route path={ROUTES.COMMUNITY_GUIDELINES} element={<TrustLegalPage page="community-guidelines" />} />
-          <Route path={ROUTES.LISTING_GUIDELINES} element={<TrustLegalPage page="listing-guidelines" />} />
-          <Route path={ROUTES.REVIEW_POLICY} element={<TrustLegalPage page="review-policy" />} />
+        {/* Categories Routes */}
+        <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />
+        <Route path={ROUTES.CATEGORY_DETAILS} element={<CategoryDetailPage />} />
+        
+        {/* Locations Routes */}
+        <Route path={ROUTES.LOCATIONS} element={<LocationsPage />} />
+        <Route path={ROUTES.LOCATION_DETAILS} element={<LocationDetailPage />} />
 
-          {/* Curated Explore Route */}
-          <Route path={ROUTES.EXPLORE} element={<ExplorePage />} />
+        {/* Spiritual India Specialized Nationwide Discovery Directory */}
+        <Route path="/india/spiritual" element={<SpiritualHubPage />} />
+        <Route path="/india/spiritual/place/:placeSlug" element={<SpiritualPlaceDetailPage />} />
+        <Route path="/india/spiritual/guide/:guideSlug" element={<SpiritualGuideDetailPage />} />
+        <Route path="/india/spiritual/tradition/:traditionSlug" element={<SpiritualTraditionPage />} />
+        <Route path="/india/spiritual/:stateSlug" element={<SpiritualStatePage />} />
 
-          {/* Categories Routes */}
-          <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />
-          <Route path={ROUTES.CATEGORY_DETAILS} element={<CategoryDetailPage />} />
+        {/* Phase 21: India-Wide Scalability Dynamic Routes */}
+        <Route path="/india" element={<IndiaExpansionPage />} />
+        <Route path="/india/:stateSlug" element={<StateOverviewPage />} />
+        <Route path="/india/:stateSlug/:citySlug" element={<CityDiscoveryPage />} />
 
-          {/* Locations Routes */}
-          <Route path={ROUTES.LOCATIONS} element={<LocationsPage />} />
-          <Route path={ROUTES.LOCATION_DETAILS} element={<LocationDetailPage />} />
+        {/* Weekend Getaways From Delhi Discovery System */}
+        <Route path="/delhi/weekend-getaways" element={<WeekendGetawaysHubPage />} />
+        <Route path="/delhi/weekend-getaways/destination/:destinationSlug" element={<GetawayDetailPage />} />
+        <Route path="/delhi/weekend-getaways/guide/:guideSlug" element={<GetawayGuideDetailPage />} />
 
-          {/* Spiritual India Specialized Nationwide Discovery Directory */}
-          <Route path="/india/spiritual" element={<SpiritualHubPage />} />
-          <Route path="/india/spiritual/place/:placeSlug" element={<SpiritualPlaceDetailPage />} />
-          <Route path="/india/spiritual/guide/:guideSlug" element={<SpiritualGuideDetailPage />} />
-          <Route path="/india/spiritual/tradition/:traditionSlug" element={<SpiritualTraditionPage />} />
-          <Route path="/india/spiritual/:stateSlug" element={<SpiritualStatePage />} />
+        {/* Delhi Heritage & History Specialized Discovery Hub */}
+        <Route path="/delhi/heritage" element={<DelhiHeritageHubPage />} />
+        <Route path="/delhi/heritage/category/:categorySlug" element={<DelhiHeritageHubPage />} />
+        <Route path="/delhi/heritage/place/:placeSlug" element={<DelhiHeritagePlaceDetailPage />} />
+        <Route path="/delhi/heritage/guide/:guideSlug" element={<DelhiHeritageGuideDetailPage />} />
 
-          {/* India-Wide Scalability Dynamic Routes */}
-          <Route path="/india" element={<IndiaExpansionPage />} />
-          <Route path="/india/:stateSlug" element={<StateOverviewPage />} />
-          <Route path="/india/:stateSlug/:citySlug" element={<CityDiscoveryPage />} />
+        {/* Database-Driven Location Dynamic Hubs */}
+        <Route path="/delhi" element={<LocationHubPage />} />
+        <Route path="/delhi/:categorySlug" element={<LocationHubPage />} />
+        <Route path="/city/:citySlug" element={<LocationHubPage />} />
+        <Route path="/city/:citySlug/:categorySlug" element={<LocationHubPage />} />
 
-          {/* Weekend Getaways From Delhi Discovery System */}
-          <Route path="/delhi/weekend-getaways" element={<WeekendGetawaysHubPage />} />
-          <Route path="/delhi/weekend-getaways/destination/:destinationSlug" element={<GetawayDetailPage />} />
-          <Route path="/delhi/weekend-getaways/guide/:guideSlug" element={<GetawayGuideDetailPage />} />
+        {/* Search & Discovery Routes */}
+        <Route path={ROUTES.BUSINESSES} element={<SearchPage />} />
+        <Route path={ROUTES.SEARCH} element={<SearchPage />} />
+        <Route path={ROUTES.BUSINESS_DETAILS} element={<BusinessDetailPage />} />
+        <Route path={ROUTES.SPOT_DETAILS} element={<BusinessDetailPage />} />
 
-          {/* Delhi Heritage & History Specialized Discovery Hub */}
-          <Route path="/delhi/heritage" element={<DelhiHeritageHubPage />} />
-          <Route path="/delhi/heritage/category/:categorySlug" element={<DelhiHeritageHubPage />} />
-          <Route path="/delhi/heritage/place/:placeSlug" element={<DelhiHeritagePlaceDetailPage />} />
-          <Route path="/delhi/heritage/guide/:guideSlug" element={<DelhiHeritageGuideDetailPage />} />
+        {/* Articles & Editorial Magazine */}
+        <Route path="/articles" element={<ArticlesPage />} />
+        <Route path="/articles/:slug" element={<ArticleDetailPage />} />
+        <Route path="/article/:slug" element={<ArticleDetailPage />} />
 
-          {/* Database-Driven Location Dynamic Hubs */}
-          <Route path="/delhi" element={<LocationHubPage />} />
-          <Route path="/delhi/:categorySlug" element={<LocationHubPage />} />
-          <Route path="/city/:citySlug" element={<LocationHubPage />} />
-          <Route path="/city/:citySlug/:categorySlug" element={<LocationHubPage />} />
+        {/* BRICS 2026 India Knowledge Hub Platform */}
+        <Route path="/brics" element={<BricsHubPage />} />
+        <Route path="/brics/2026" element={<BricsHubPage />} />
+        <Route path="/brics/countries/:slug" element={<BricsCountryPage />} />
 
-          {/* Search & Discovery Routes */}
-          <Route path={ROUTES.BUSINESSES} element={<SearchPage />} />
-          <Route path={ROUTES.SEARCH} element={<SearchPage />} />
-          <Route path={ROUTES.BUSINESS_DETAILS} element={<BusinessDetailPage />} />
-          <Route path={ROUTES.SPOT_DETAILS} element={<BusinessDetailPage />} />
+        {/* Phase 10: Events, Offers, Jobs & Specialized Discovery */}
+        <Route path={ROUTES.EVENTS} element={<EventsPage />} />
+        <Route path={ROUTES.EVENT_DETAILS} element={<EventDetailPage />} />
+        <Route path={ROUTES.OFFERS} element={<OffersPage />} />
+        <Route path={ROUTES.STUDENTS} element={<StudentHubPage />} />
+        <Route path={ROUTES.STUDENT_OPPORTUNITIES} element={<StudentOpportunitiesPage />} />
+        <Route path="/opportunities" element={<StudentOpportunitiesPage />} />
+        <Route path={ROUTES.HOUSING} element={<HousingPage />} />
+        <Route path={ROUTES.JOBS} element={<JobsPage />} />
+        <Route path={ROUTES.SPECIAL_DISCOVERY} element={<SpecialDiscoveryPage />} />
+        <Route path="/special" element={<SpecialDiscoveryPage />} />
 
-          {/* Articles & Editorial Magazine */}
-          <Route path="/articles" element={<ArticlesPage />} />
-          <Route path="/articles/:slug" element={<ArticleDetailPage />} />
-          <Route path="/article/:slug" element={<ArticleDetailPage />} />
+        {/* Book Discovery, Authors Directory & Knowledge Platform */}
+        <Route path="/books" element={<BooksHubPage />} />
+        <Route path="/books/categories" element={<BookCategoriesPage />} />
+        <Route path="/books/category/:slug" element={<BooksHubPage />} />
+        <Route path="/books/topics/:topic" element={<BooksHubPage />} />
+        <Route path="/books/goals" element={<BooksHubPage />} />
+        <Route path="/books/goals/:goal" element={<BooksHubPage />} />
+        <Route path="/books/careers" element={<BooksHubPage />} />
+        <Route path="/books/careers/:career" element={<BooksHubPage />} />
+        <Route path="/books/india" element={<BooksHubPage />} />
+        <Route path="/books/world" element={<BooksHubPage />} />
+        <Route path="/books/paths" element={<ReadingPathsPage />} />
+        <Route path="/books/paths/:slug" element={<ReadingPathDetailPage />} />
+        <Route path="/books/reading-paths/:slug" element={<ReadingPathDetailPage />} />
+        <Route path="/books/collections" element={<BookCollectionsPage />} />
+        <Route path="/books/collections/:slug" element={<BookCollectionDetailPage />} />
+        <Route path="/books/authors" element={<AuthorListPage />} />
+        <Route path="/books/authors/:slug" element={<AuthorDetailPage />} />
+        <Route path="/authors" element={<AuthorListPage />} />
+        <Route path="/authors/:slug" element={<AuthorDetailPage />} />
+        <Route path="/authors/india" element={<AuthorListPage />} />
+        <Route path="/books/:slug" element={<BookDetailPage />} />
 
-          {/* BRICS 2026 India Knowledge Hub Platform */}
-          <Route path="/brics" element={<BricsHubPage />} />
-          <Route path="/brics/2026" element={<BricsHubPage />} />
-          <Route path="/brics/countries/:slug" element={<BricsCountryPage />} />
+        {/* SpotPicks Top 10 Guides Content Engine */}
+        <Route path={ROUTES.GUIDES} element={<GuidesIndexPage />} />
+        <Route path={ROUTES.GUIDE_DETAILS} element={<GuideDetailPage />} />
 
-          {/* Events, Offers, Jobs & Specialized Discovery */}
-          <Route path={ROUTES.EVENTS} element={<EventsPage />} />
-          <Route path={ROUTES.EVENT_DETAILS} element={<EventDetailPage />} />
-          <Route path={ROUTES.OFFERS} element={<OffersPage />} />
-          <Route path={ROUTES.STUDENTS} element={<StudentHubPage />} />
-          <Route path={ROUTES.STUDENT_OPPORTUNITIES} element={<StudentOpportunitiesPage />} />
-          <Route path="/opportunities" element={<StudentOpportunitiesPage />} />
-          <Route path={ROUTES.HOUSING} element={<HousingPage />} />
-          <Route path={ROUTES.JOBS} element={<JobsPage />} />
-          <Route path={ROUTES.SPECIAL_DISCOVERY} element={<SpecialDiscoveryPage />} />
-          <Route path="/special" element={<SpecialDiscoveryPage />} />
+        {/* Dynamic SEO Landing Pages (Top 10 Guides & Neighborhood Picks) */}
+        <Route path="/best-:slug" element={<SeoPageTemplate />} />
+        <Route path="/top-:slug" element={<SeoPageTemplate />} />
+        <Route path="/guide/:slug" element={<SeoPageTemplate />} />
+        <Route path={ROUTES.PRICING} element={<PricingPage />} />
 
-          {/* Book Discovery, Authors Directory & Knowledge Platform */}
-          <Route path="/books" element={<BooksHubPage />} />
-          <Route path="/books/categories" element={<BookCategoriesPage />} />
-          <Route path="/books/category/:slug" element={<BooksHubPage />} />
-          <Route path="/books/topics/:topic" element={<BooksHubPage />} />
-          <Route path="/books/goals" element={<BooksHubPage />} />
-          <Route path="/books/goals/:goal" element={<BooksHubPage />} />
-          <Route path="/books/careers" element={<BooksHubPage />} />
-          <Route path="/books/careers/:career" element={<BooksHubPage />} />
-          <Route path="/books/india" element={<BooksHubPage />} />
-          <Route path="/books/world" element={<BooksHubPage />} />
-          <Route path="/books/paths" element={<ReadingPathsPage />} />
-          <Route path="/books/paths/:slug" element={<ReadingPathDetailPage />} />
-          <Route path="/books/reading-paths/:slug" element={<ReadingPathDetailPage />} />
-          <Route path="/books/collections" element={<BookCollectionsPage />} />
-          <Route path="/books/collections/:slug" element={<BookCollectionDetailPage />} />
-          <Route path="/books/authors" element={<AuthorListPage />} />
-          <Route path="/books/authors/:slug" element={<AuthorDetailPage />} />
-          <Route path="/authors" element={<AuthorListPage />} />
-          <Route path="/authors/:slug" element={<AuthorDetailPage />} />
-          <Route path="/authors/india" element={<AuthorListPage />} />
-          <Route path="/books/:slug" element={<BookDetailPage />} />
+        {/* Collections */}
+        <Route path={ROUTES.COLLECTIONS} element={<CollectionsPage />} />
+        <Route path={ROUTES.COLLECTION_DETAILS} element={<CollectionDetailPage />} />
 
-          {/* SpotPicx Top 10 Guides Content Engine */}
-          <Route path={ROUTES.GUIDES} element={<GuidesIndexPage />} />
-          <Route path={ROUTES.GUIDE_DETAILS} element={<GuideDetailPage />} />
+        {/* Protected Routes (All Authenticated Users) */}
+        <Route
+          path={ROUTES.PROFILE}
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.SAVED}
+          element={
+            <ProtectedRoute>
+              <SavedSpotsPage />
+            </ProtectedRoute>
+          }
+        />
 
-          {/* Dynamic SEO Landing Pages (Top 10 Guides & Neighborhood Picks) */}
-          <Route path="/best-:slug" element={<SeoPageTemplate />} />
-          <Route path="/top-:slug" element={<SeoPageTemplate />} />
-          <Route path="/guide/:slug" element={<SeoPageTemplate />} />
-          <Route path={ROUTES.PRICING} element={<PricingPage />} />
-
-          {/* Collections */}
-          <Route path={ROUTES.COLLECTIONS} element={<CollectionsPage />} />
-          <Route path={ROUTES.COLLECTION_DETAILS} element={<CollectionDetailPage />} />
-
-          {/* Protected Routes (All Authenticated Users) */}
-          <Route
-            path={ROUTES.PROFILE}
-            element={
-              <ProtectedRoute>
-                <ProfilePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path={ROUTES.SAVED}
-            element={
-              <ProtectedRoute>
-                <SavedSpotsPage />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Protected Business Owner Dashboard */}
-          <Route
-            path="/business"
-            element={
-              <ProtectedRoute allowedRoles={['BUSINESS_OWNER', 'ADMIN', 'SUPER_ADMIN']}>
-                <BusinessDashboardLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<Navigate to={ROUTES.BUSINESS_DASHBOARD} replace />} />
-            <Route path="dashboard" element={<BusinessOverviewTab />} />
-            <Route path="businesses" element={<BusinessListingsTab />} />
-            <Route path="businesses/new" element={<BusinessListingEditor />} />
-            <Route path="businesses/:id/edit" element={<BusinessListingEditor />} />
-            <Route path="leads" element={<BusinessLeadsTab businessId="spot-1" />} />
-            <Route path="subscription" element={<BusinessSubscriptionTab businessId="spot-1" />} />
-            <Route path="reviews" element={<BusinessReviewsTab />} />
-            <Route path="offers" element={<BusinessOffersTab />} />
-            <Route path="analytics" element={<BusinessAnalyticsTab />} />
-          </Route>
-
-          {/* Protected Admin Control Center */}
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
-                <AdminDashboardLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<AdminOverviewTab />} />
-            <Route path="revenue" element={<AdminRevenueTab />} />
-            <Route path="analytics" element={<AdminAnalyticsTab />} />
-            <Route path="users" element={<AdminUsersTab />} />
-            <Route path="businesses" element={<AdminBusinessesTab />} />
-            <Route path="claims" element={<AdminClaimsTab />} />
-            <Route path="categories" element={<AdminCategoriesTab />} />
-            <Route path="locations" element={<AdminLocationsTab />} />
-            <Route path="reviews" element={<AdminReviewsTab />} />
-            <Route path="reports" element={<AdminReportsTab />} />
-            <Route path="events" element={<AdminEventsTab />} />
-            <Route path="offers" element={<AdminOffersTab />} />
-            <Route path="articles" element={<AdminArticlesTab />} />
-            <Route path="opportunities" element={<AdminOpportunitiesTab />} />
-            <Route path="seo-pages" element={<AdminSeoPagesTab />} />
-            <Route path="guides" element={<AdminGuidesTab />} />
-            <Route path="books" element={<AdminBooksTab />} />
-            <Route path="authors" element={<AdminAuthorsTab />} />
-            <Route path="sources" element={<AdminDataSourcesTab />} />
-            <Route path="brics" element={<AdminBricsTab />} />
-          </Route>
-
-          {/* Generic SEO Page & Guide Slug Matcher */}
-          <Route path="/:slug" element={<SeoPageTemplate />} />
-
-          <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
+        {/* Protected Business Owner Dashboard */}
+        <Route
+          path="/business"
+          element={
+            <ProtectedRoute allowedRoles={['BUSINESS_OWNER', 'ADMIN', 'SUPER_ADMIN']}>
+              <BusinessDashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to={ROUTES.BUSINESS_DASHBOARD} replace />} />
+          <Route path="dashboard" element={<BusinessOverviewTab />} />
+          <Route path="businesses" element={<BusinessListingsTab />} />
+          <Route path="businesses/new" element={<BusinessListingEditor />} />
+          <Route path="businesses/:id/edit" element={<BusinessListingEditor />} />
+          <Route path="leads" element={<BusinessLeadsTab businessId="spot-1" />} />
+          <Route path="subscription" element={<BusinessSubscriptionTab businessId="spot-1" />} />
+          <Route path="reviews" element={<BusinessReviewsTab />} />
+          <Route path="offers" element={<BusinessOffersTab />} />
+          <Route path="analytics" element={<BusinessAnalyticsTab />} />
         </Route>
 
-        {/* Auth layout routes */}
-        <Route element={<AuthLayout />}>
-          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-          <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+        {/* Protected Admin Control Center */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
+              <AdminDashboardLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<AdminOverviewTab />} />
+          <Route path="revenue" element={<AdminRevenueTab />} />
+          <Route path="analytics" element={<AdminAnalyticsTab />} />
+          <Route path="users" element={<AdminUsersTab />} />
+          <Route path="businesses" element={<AdminBusinessesTab />} />
+          <Route path="claims" element={<AdminClaimsTab />} />
+          <Route path="categories" element={<AdminCategoriesTab />} />
+          <Route path="locations" element={<AdminLocationsTab />} />
+          <Route path="reviews" element={<AdminReviewsTab />} />
+          <Route path="reports" element={<AdminReportsTab />} />
+          <Route path="events" element={<AdminEventsTab />} />
+          <Route path="offers" element={<AdminOffersTab />} />
+          <Route path="articles" element={<AdminArticlesTab />} />
+          <Route path="opportunities" element={<AdminOpportunitiesTab />} />
+          <Route path="seo-pages" element={<AdminSeoPagesTab />} />
+          <Route path="guides" element={<AdminGuidesTab />} />
+          <Route path="books" element={<AdminBooksTab />} />
+          <Route path="authors" element={<AdminAuthorsTab />} />
+          <Route path="sources" element={<AdminDataSourcesTab />} />
+          <Route path="brics" element={<AdminBricsTab />} />
         </Route>
-      </Routes>
-    </Suspense>
+
+        {/* Generic SEO Page & Guide Slug Matcher */}
+        <Route path="/:slug" element={<SeoPageTemplate />} />
+
+        <Route path={ROUTES.NOT_FOUND} element={<NotFoundPage />} />
+      </Route>
+
+      {/* Auth layout routes */}
+      <Route element={<AuthLayout />}>
+        <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+        <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+      </Route>
+    </Routes>
   );
 };
+

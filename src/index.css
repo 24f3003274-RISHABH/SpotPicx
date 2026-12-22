@@ -6,41 +6,16 @@
     --font-display: 'Outfit', 'Plus Jakarta Sans', sans-serif;
   }
 
-  html {
-    scroll-behavior: smooth;
-  }
-
   body {
     font-family: var(--font-sans);
     color: #0f172a;
     background-color: #f8fafc;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    overflow-x: clip;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     letter-spacing: -0.025em;
-    text-wrap: balance;
-  }
-}
-
-.no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }
 
